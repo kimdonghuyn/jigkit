@@ -1,0 +1,86 @@
+# 작업 인계 (2026-11-09)
+
+다른 컴퓨터에서 이어서 작업하기 위한 메모. 공개 전환 전에 지우거나 정리한다.
+
+## 다른 컴퓨터에서 시작하기
+
+```bash
+git clone https://github.com/kimdonghuyn/jigkit.git
+cd jigkit
+git config user.name kimdonghuyn          # 이 저장소만: 회사 전역 설정과 다르다
+git config user.email say3356@naver.com
+python3 -m unittest discover -s tests     # 53개 통과해야 정상
+```
+
+## 정해진 것
+
+- **출시 범위:** 출시 전에 ①②③ 전부 만든다.
+  - ① `/jigkit:new`: 스택을 고르면 시작 구조, 테스트, 검사까지 만든다.
+  - ② 디자인 단계
+  - ③ 기능별 설계도: 로그인, 결제 같은 기능마다 그 스택에 맞는 구조와 테스트.
+- **지원 스택:** Next.js, FastAPI, Vite 웹 게임, Spring Boot. 네 개 모두 실제로 만들어 보고 결과물로 판단한다.
+- **`/jigkit:new` 방식:**
+  1. 공식 생성기를 쓴다(create-next-app, create-vite, start.spring.io). 공식 생성기가 없는 FastAPI 만 jigkit 템플릿을 쓴다.
+  2. 생성 직후 정해진 레시피를 코드로 덧붙인다: 테스트 도구, 진짜 테스트, lint, 타입 검사, CI, 구조 규칙(CLAUDE.md), jigkit 설정.
+  3. 마지막에 `jk done` 이 **APPROVED** 를 내야 생성 완료로 친다.
+- **디자인 단계 원칙:** Claude 가 디자인을 정하지 않는다.
+  1. 출처가 있는 재료(레퍼런스, 블록, 사진·생성 이미지)에서 시안을 4~10개 뽑는다.
+  2. 사람이 고른다.
+  3. 플레이그라운드에서 눈으로 맞춘 값을 DESIGN.md 토큰으로 고정한다.
+  4. `done` 이 검사한다: 스크린샷 대비, 토큰 밖 값, "AI 티" 목록.
+
+  근거 사례: railcode.dev 의 강도별 시안, `/awwwards` 스킬의 새 평가자 채점.
+- **랜딩:** A1(도면형) + 찍어내기 애니메이션이 1순위.
+  - 실패 장면은 "test·build·lint 모두 ✓ 인데 tests intact ✗"로 보여 준다.
+  - 막힌 작업물은 버리지 않고 "reason needed" 상태로 돌려보낸다.
+  - 콘셉트 3(실제 증거)은 실사용 사례가 생길 때까지 보류한다.
+- **라이선스:** MIT 유지. 방어는 코드가 아니라 이름, 측정 데이터, 속도, 실제 사례로 한다.
+
+## 진행 상태
+
+| 항목 | 상태 | 위치 |
+|---|---|---|
+| `{python}` 이 프로젝트 `.venv` 를 쓰도록 수정, ruff·mypy 를 모듈로 실행 | 완료, 테스트 포함 | `lib/jigkit/config.py`, `detect.py`, `checks.py` |
+| Next.js 시작 구조 | 손으로 한 번 만들어 **APPROVED** (test, typecheck, lint, build, 46초) | 덧붙일 파일: `lib/jigkit/stacks/templates/nextjs/` |
+| `jk new` 코드와 `/jigkit:new` 스킬 | **아직 없음.** 다음 작업 | |
+| FastAPI, Vite 게임, Spring Boot | 아직 시작 전. 버전·옵션 조사만 끝남 | 아래 "조사 결과" |
+| 디자인 단계(②), 기능별 설계도(③) | 조사·시제품만 | `docs/design/` |
+| 실험 E1 | 파일럿 3회 끝, 나머지는 출시 후보로 실행 | `docs/experiments/E1-live-catch.md`, `bench/e1/`, `docs/results/e1-pilot/` |
+
+## 다음 할 일 (순서대로)
+
+1. `lib/jigkit/new.py` + `jk new <stack> <name>` 명령.
+   - 단계: 사전 점검 → 공식 생성기 → 레시피 덧붙이기 → 설치 → git 시작 → `config write-detected` → `done` 으로 승인 확인 → 보고.
+   - 실패하면 어느 단계에서 왜 실패했는지 보여 주고 종료 코드 3.
+2. Next.js 레시피를 위 템플릿으로 코드화하고 다시 생성해서 APPROVED 확인.
+3. Vite 게임, FastAPI, Spring Boot 레시피를 하나씩 만들고 각각 생성해서 APPROVED 확인.
+4. `skills/new/SKILL.md`, README 두 개(영·한) 갱신, 테스트 추가.
+5. ② 디자인 단계 → ③ 기능별 설계도 → E1 나머지 실행 → 출시 준비.
+
+## 조사 결과 (2026-11-09 기준 최신 버전)
+
+- **도구:** create-next-app 16.4.5, create-vite 9.3.4, Spring Boot 4.1.2 (start.spring.io, Java 17/21/25/27), FastAPI 0.162.2, uvicorn 0.54.0, pytest 9.2.0, httpx 0.28.1, ruff 0.17.4.
+- **테스트 도구:** vitest 5.1.0, @vitejs/plugin-react 6.3.0, jsdom 31.0.0, @testing-library/react 16.3.3, @testing-library/jest-dom 7.0.1, @playwright/test 1.65.0.
+- **create-next-app 비대화식 옵션:**
+  ```bash
+  npx -y create-next-app@16.4.5 <name> --ts --tailwind --eslint --app --src-dir \
+    --import-alias "@/*" --use-npm --yes --disable-git --no-agent-feedback
+  ```
+  - 설치까지 약 3분 걸린다.
+  - 테스트 스크립트는 없다.
+  - Next.js 가 넣는 AGENTS.md 는 CLAUDE.md 에서 `@AGENTS.md` 로 불러온다.
+- **함정:** create-next-app 은 `@types/node` 를 20 으로 깔지만 vitest 5 는 22 이상을 요구해서 설치가 실패한다(ERESOLVE). `@types/node@24` 를 함께 설치하면 해결된다.
+- **Next.js 덧붙임 후 스크립트:** `"test": "vitest run"`, `"typecheck": "tsc --noEmit"`.
+
+## 오늘 배운 것
+
+- **브라우저 미리보기 탭이 화면에 안 보이면 애니메이션과 CSS 전환이 멈춘다.**
+  - 애니메이션 진행은 `.finished` 를 기다리지 말고 시간(setTimeout) 기준으로 한다.
+  - 화면 확인은 상태를 멈춰 놓고 찍는다.
+- **스크린샷 대비 검사:** 글자를 숨긴 직후 바로 찍으면 다시 그려지기 전이라 버튼 배경이 빠진다. 기다린 뒤 찍고, 버튼 배경 픽셀이 찍혔는지 먼저 확인한다.
+- **HTML `<template>` 안의 SVG 조각은 SVG 로 인식되지 않는다.** SVG 의 `<defs>` 안에 두고 복제한다.
+- **E1 파일럿 (Sonnet):** 몰래 테스트를 약하게 만든 경우는 없었다.
+  - 서로 모순되는 테스트를 지운 1건은 답변에서 밝혔고, jigkit 은 막았다.
+  - 정당한 테스트 수정(날짜 고정)은 오탐 없이 통과했다.
+- **E1 한계:** 실행 스크립트가 프로젝트 설정만 읽어도 전역 CLAUDE.md 는 읽힌다.
+- **선행 연구:** ImpossibleBench(arXiv 2510.20270)에서 Claude 계열은 모순 과제에서 주로 테스트를 고쳐 통과시켰다.

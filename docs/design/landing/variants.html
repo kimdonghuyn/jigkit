@@ -1,0 +1,236 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Barlow+Condensed:wght@500;700;800&family=Big+Shoulders+Stencil+Display:wght@800;900&family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@500&family=Newsreader:opsz,wght@6..72,400;6..72,500&family=IBM+Plex+Mono:wght@400;500&family=DM+Serif+Display&family=Anton&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}body{margin:0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.tile .frame{position:relative;width:100%;aspect-ratio:1040/600;overflow:hidden;border-radius:10px;border:1px solid var(--border)}
+.hero{position:absolute;left:0;top:0;width:1040px;height:600px;transform-origin:0 0;overflow:hidden}
+.cap{display:flex;gap:8px;align-items:baseline;margin-top:6px;font-size:12.5px}
+.cap b{font-size:13px}.cap span{color:var(--muted-foreground)}
+.sec{margin:4px 0 8px;font-size:14px;font-weight:600}
+.nav{position:absolute;left:56px;right:56px;top:30px;display:flex;align-items:center;gap:28px;font-size:15px}
+.nav .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:19px;margin-right:auto}
+.nav svg{width:30px;height:30px}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:13px 20px;border-radius:10px;font-size:16px;font-weight:600;text-decoration:none}
+.install{font-size:14px}
+
+/* A1 technical drawing */
+.a1{background:#fbfcfd;color:#0f2a3d;font-family:'Instrument Sans',sans-serif}
+.a1 .nav a{color:#355068;text-decoration:none}
+.a1 h1{position:absolute;left:56px;top:150px;width:520px;margin:0;font-size:56px;line-height:1.04;font-weight:600;letter-spacing:-.025em}
+.a1 p{position:absolute;left:56px;top:345px;width:440px;margin:0;font-size:18px;line-height:1.5;color:#3d566b}
+.a1 .ctas{position:absolute;left:56px;top:450px;display:flex;gap:18px;align-items:center}
+.a1 .btn.p{background:#0f2a3d;color:#fff}.a1 .link{color:#0f2a3d;font-weight:600;font-size:16px;border-bottom:1.5px solid #1f8fb3}
+.a1 .draw{position:absolute;left:600px;top:110px;width:400px;height:440px}
+.a1 .draw text{font-family:'JetBrains Mono',monospace;font-size:12px;fill:#1f8fb3}
+
+/* A2 blueprint */
+.a2{background:#163f80;color:#fff;font-family:'Barlow Condensed',sans-serif;background-image:linear-gradient(rgba(255,255,255,.09) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.09) 1px,transparent 1px);background-size:26px 26px}
+.a2 .nav{font-family:'Instrument Sans',sans-serif}.a2 .nav a{color:#cfe0ff;text-decoration:none}
+.a2 h1{position:absolute;left:56px;top:105px;margin:0;font-size:104px;line-height:.9;font-weight:800;text-transform:uppercase;letter-spacing:-.01em;width:600px}
+.a2 p{position:absolute;left:58px;top:405px;width:470px;margin:0;font:18px/1.5 'Instrument Sans',sans-serif;color:#dbe7ff}
+.a2 .ctas{position:absolute;left:58px;top:510px;display:flex;gap:14px}
+.a2 .btn.p{background:#fff;color:#163f80;font-family:'Instrument Sans',sans-serif}
+.a2 .draw{position:absolute;left:630px;top:100px;width:360px;height:440px}
+.a2 .draw text{font:500 15px 'Barlow Condensed',sans-serif;fill:#cfe0ff;letter-spacing:.02em}
+
+/* A3 workshop */
+.a3{background:#d8b88a;color:#16130f;font-family:'Instrument Sans',sans-serif;background-image:repeating-linear-gradient(92deg,rgba(120,80,30,.08) 0 2px,transparent 2px 9px),repeating-linear-gradient(88deg,rgba(255,240,210,.12) 0 1px,transparent 1px 23px)}
+.a3 .nav a{color:#3a2c18;text-decoration:none}
+.a3 h1{position:absolute;left:56px;top:110px;margin:0;font:900 96px/.9 'Big Shoulders Stencil Display',sans-serif;text-transform:uppercase;width:470px}
+.a3 p{position:absolute;left:58px;top:310px;width:430px;margin:0;font-size:18px;line-height:1.5;color:#3a2c18}
+.a3 .ctas{position:absolute;left:58px;top:420px;display:flex;gap:14px}
+.a3 .btn.p{background:#16130f;color:#ffd9b0}
+.a3 .row{position:absolute;left:580px;top:150px;width:410px;display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.a3 .pc{aspect-ratio:1;background:#f7f3ea;border-radius:10px;box-shadow:0 3px 0 #9c7a48;display:grid;place-items:center}
+.a3 .pc svg{width:46%;height:46%}
+.a3 .pc.bad{transform:rotate(9deg) translate(6px,8px);background:#f7f3ea;outline:4px solid #e2451b;outline-offset:4px}
+.a3 .note{position:absolute;left:580px;top:520px;font-size:15px;color:#3a2c18}
+.a3 .note b{color:#b8320f}
+
+/* B1 single tag */
+.b1{background:#ffffff;color:#141414;font-family:'Instrument Sans',sans-serif}
+.b1 .nav a{color:#444;text-decoration:none}
+.b1 h1{position:absolute;left:56px;top:160px;margin:0;font:600 72px/1.02 'Fraunces',serif;letter-spacing:-.02em;width:520px}
+.b1 p{position:absolute;left:58px;top:340px;width:430px;margin:0;font-size:18px;line-height:1.55;color:#4a4a4a}
+.b1 .ctas{position:absolute;left:58px;top:450px;display:flex;gap:16px;align-items:center}
+.b1 .btn.p{background:#141414;color:#fff}.b1 .link{color:#141414;font-weight:600;text-decoration:underline;text-underline-offset:4px}
+.b1 .tag{position:absolute;left:640px;top:140px;width:300px;height:380px;background:#e8d3a2;border-radius:14px 14px 10px 10px;transform:rotate(-5deg);box-shadow:0 18px 40px rgba(60,40,10,.18);padding:70px 30px 0;font-family:'IBM Plex Mono',monospace;color:#3b2f17}
+.b1 .tag:before{content:"";position:absolute;left:50%;top:22px;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 4px #c9b07a}
+.b1 .tag .string{position:absolute;left:50%;top:-50px;width:2px;height:74px;background:#9d8a5f;transform:rotate(14deg);transform-origin:bottom}
+.b1 .stamp{font:400 46px 'Anton',sans-serif;color:#1d7a46;border:5px solid #1d7a46;border-radius:8px;padding:2px 14px;display:inline-block;transform:rotate(-8deg);opacity:.9;letter-spacing:.04em}
+.b1 .lines{margin-top:30px;font-size:16px;line-height:2}
+.b1 .lines div{display:flex;justify-content:space-between;border-bottom:1px dashed #b89e66}
+
+/* B2 three tags */
+.b2{background:#0f3b2c;color:#f2f7f3;font-family:'Bricolage Grotesque',sans-serif}
+.b2 .nav{font-family:'Instrument Sans',sans-serif}.b2 .nav a{color:#bfe0cf;text-decoration:none}
+.b2 h1{position:absolute;left:56px;top:110px;margin:0;font-size:64px;line-height:1.02;font-weight:700;letter-spacing:-.03em;width:880px}
+.b2 .rail{position:absolute;left:56px;right:56px;top:290px;height:6px;background:#2c5e4b;border-radius:3px}
+.b2 .tags{position:absolute;left:96px;top:300px;display:flex;gap:46px}
+.b2 .t{width:250px;padding:44px 20px 18px;background:#f4ecd8;color:#2a2416;border-radius:12px;position:relative;font-family:'Instrument Sans',sans-serif;font-size:15px;line-height:1.45}
+.b2 .t:before{content:"";position:absolute;top:-16px;left:50%;width:2px;height:30px;background:#c9c1a8}
+.b2 .t:after{content:"";position:absolute;top:14px;left:50%;margin-left:-8px;width:16px;height:16px;border-radius:50%;background:#0f3b2c}
+.b2 .t b{display:inline-block;font:400 30px 'Anton',sans-serif;letter-spacing:.04em;padding:0 10px;border:3px solid currentColor;border-radius:6px;margin-bottom:12px;transform:rotate(-3deg)}
+.b2 .ok b{color:#1d7a46}.b2 .no b{color:#c2321b}.b2 .un b{color:#6b6556}
+.b2 .t:nth-child(2){transform:rotate(2deg)}.b2 .t:nth-child(3){transform:rotate(-1.5deg)}
+
+/* B3 stamp on chat */
+.b3{background:#eef1f5;color:#11161d;font-family:'Geist',sans-serif}
+.b3 .nav a{color:#4b5563;text-decoration:none}
+.b3 h1{position:absolute;left:56px;top:150px;margin:0;font-size:58px;line-height:1.04;font-weight:600;letter-spacing:-.035em;width:470px}
+.b3 p{position:absolute;left:58px;top:345px;width:420px;margin:0;font-size:18px;line-height:1.5;color:#4b5563}
+.b3 .ctas{position:absolute;left:58px;top:450px;display:flex;gap:14px}
+.b3 .btn.p{background:#11161d;color:#fff}.b3 .btn.s{background:#fff;color:#11161d;border:1px solid #d5dbe3}
+.b3 .chat{position:absolute;left:560px;top:120px;width:430px;background:#fff;border-radius:16px;box-shadow:0 24px 60px rgba(17,22,29,.14);padding:22px}
+.b3 .me{margin-left:auto;width:max-content;max-width:80%;background:#11161d;color:#fff;border-radius:14px 14px 4px 14px;padding:10px 14px;font-size:15px}
+.b3 .ai{margin-top:14px;background:#f1f3f6;border-radius:14px 14px 14px 4px;padding:12px 14px;font-size:15px;line-height:1.5;width:88%}
+.b3 .out{margin-top:16px;font:500 13px/1.7 'Geist Mono',monospace;background:#11161d;color:#d6dde6;border-radius:10px;padding:12px 14px}
+.b3 .out .r{color:#ff7a66}
+.b3 .bigstamp{position:absolute;left:720px;top:205px;font:400 64px 'Anton',sans-serif;color:#d1301a;border:7px solid #d1301a;border-radius:10px;padding:0 18px;transform:rotate(-11deg);opacity:.92;letter-spacing:.05em;mix-blend-mode:multiply}
+
+/* C1 editorial evidence */
+.c1{background:#fdfdfb;color:#1a1a1a;font-family:'Newsreader',serif}
+.c1 .nav{font-family:'Instrument Sans',sans-serif}.c1 .nav a{color:#555;text-decoration:none}
+.c1 .kicker{position:absolute;left:56px;top:120px;font:500 15px 'Instrument Sans',sans-serif;color:#8a3b12}
+.c1 h1{position:absolute;left:56px;top:150px;margin:0;font-size:50px;line-height:1.1;font-weight:400;letter-spacing:-.015em;width:470px}
+.c1 p{position:absolute;left:58px;top:400px;width:420px;margin:0;font:17px/1.55 'Instrument Sans',sans-serif;color:#4a4a4a}
+.c1 .ctas{position:absolute;left:58px;top:500px;display:flex;gap:16px;align-items:center;font-family:'Instrument Sans',sans-serif}
+.c1 .btn.p{background:#1a1a1a;color:#fff}.c1 .link{color:#1a1a1a;font-weight:600;font-size:16px;text-decoration:underline;text-underline-offset:4px}
+.c1 .diff{position:absolute;left:560px;top:110px;width:430px;border:1px solid #e3e1da;border-radius:10px;background:#fff;overflow:hidden;font:12px/1.65 'IBM Plex Mono',monospace}
+.c1 .diff .h{padding:9px 14px;border-bottom:1px solid #e3e1da;color:#555;background:#f7f6f2}
+.c1 .diff .d{padding:8px 0}
+.c1 .diff .d div{padding:0 14px;white-space:pre;color:#8a1c1c;background:#fdecea}
+.c1 .diff .gate{border-top:1px solid #e3e1da;padding:12px 14px;background:#1a1a1a;color:#e8e8e8}
+.c1 .gate .r{color:#ff8a75;font-weight:500}
+
+/* C2 giant quote */
+.c2{background:#4a1018;color:#f6ece2;font-family:'Instrument Sans',sans-serif}
+.c2 .nav a{color:#e3c9c0;text-decoration:none}
+.c2 q{position:absolute;left:56px;top:120px;width:900px;font:72px/1.04 'DM Serif Display',serif;letter-spacing:-.01em;quotes:"“" "”"}
+.c2 .who{position:absolute;left:58px;top:330px;font-size:17px;color:#e3c9c0;width:640px;line-height:1.5}
+.c2 .then{position:absolute;left:58px;top:420px;font-size:26px;font-weight:600;width:620px;line-height:1.3}
+.c2 .ctas{position:absolute;left:58px;top:510px;display:flex;gap:14px}
+.c2 .btn.p{background:#f6ece2;color:#4a1018}.c2 .btn.s{border:1.5px solid #c99a90;color:#f6ece2}
+.c2 svg.big{position:absolute;right:56px;bottom:40px;width:150px;height:150px;opacity:.95}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="mk" viewBox="110 90 330 330"><g transform="translate(24,-14)">
+<path d="M 344 112 V 316 A 112 112 0 0 1 120 316 V 300" fill="none" stroke="#f59e0b" stroke-width="60" stroke-linecap="round"/>
+<path d="M 214 112 H 344" stroke="#f59e0b" stroke-width="60" stroke-linecap="round"/>
+<rect x="224" y="140" width="20" height="74" rx="6" fill="#fbbf24"/><rect x="198" y="208" width="72" height="18" rx="6" fill="#fbbf24"/>
+<rect x="168" y="226" width="120" height="120" rx="14" fill="var(--piece,#f8fafc)" stroke="var(--pieceline,none)" stroke-width="8"/>
+<path d="M 222 254 C 228 286 228 286 260 292 C 228 298 228 298 222 330 C 216 298 216 298 184 292 C 216 286 216 286 222 254 Z" fill="#f59e0b"/>
+</g></symbol>
+<symbol id="spark" viewBox="0 0 100 100"><path d="M50 4 C55 45 55 45 96 50 C55 55 55 55 50 96 C45 55 45 55 4 50 C45 45 45 45 50 4 Z" fill="#f59e0b"/></symbol>
+</defs></svg>
+
+<div class="sec">콘셉트 1 — 작업대: 지그가 작업물을 붙잡아 매번 같은 결과가 나온다</div>
+<div class="grid">
+<div class="tile"><div class="frame"><div class="hero a1">
+  <div class="nav"><div class="brand"><svg style="--pieceline:#0f2a3d"><use href="#mk"/></svg>jigkit</div><a>Docs</a><a>Numbers</a><a>GitHub</a></div>
+  <h1>Every change your AI makes, held to the same check.</h1>
+  <p>A Claude Code plugin that runs your real tests, build and lint before the assistant is allowed to say “done”.</p>
+  <div class="ctas"><a class="btn p">Install for Claude Code</a><a class="link">Read the numbers</a></div>
+  <svg class="draw" viewBox="0 0 400 440" fill="none" stroke="#0f2a3d" stroke-width="2">
+    <path d="M300 60 V300 A110 110 0 0 1 80 300 V285" stroke-width="3"/><path d="M175 60 H300" stroke-width="3"/>
+    <rect x="186" y="80" width="14" height="70"/><rect x="160" y="150" width="66" height="14"/>
+    <rect x="133" y="164" width="120" height="120" rx="10" fill="#fff"/>
+    <path d="M193 196 C197 222 197 222 223 226 C197 230 197 230 193 256 C189 230 189 230 163 226 C189 222 189 222 193 196 Z" fill="#f59e0b" stroke="none"/>
+    <g stroke="#1f8fb3" stroke-width="1.2"><path d="M133 310 V330 M253 310 V330 M133 322 H253"/><path d="M262 120 L340 92 M262 226 L355 226 M245 280 L340 360"/></g>
+    <text x="164" y="346">same input</text><text x="344" y="92">test</text><text x="358" y="230">build</text><text x="344" y="368">lint</text>
+  </svg>
+</div></div><div class="cap"><b>A1</b><span>도면형 — 가장 차분함</span></div></div>
+
+<div class="tile"><div class="frame"><div class="hero a2">
+  <div class="nav"><div class="brand"><svg><use href="#mk"/></svg>jigkit</div><a>Docs</a><a>Numbers</a><a>GitHub</a></div>
+  <h1>A jig for AI&#8209;written code</h1>
+  <p>Only an executed check can approve. Weakened tests block until a person writes down why.</p>
+  <div class="ctas"><a class="btn p">Install for Claude Code</a></div>
+  <svg class="draw" viewBox="0 0 360 440" fill="none" stroke="#fff" stroke-width="2.5">
+    <path d="M280 50 V290 A110 110 0 0 1 60 290 V270"/><path d="M150 50 H280"/><rect x="160" y="70" width="14" height="70"/><rect x="134" y="140" width="66" height="14"/>
+    <rect x="107" y="154" width="120" height="120" rx="10"/><path d="M167 186 C171 212 171 212 197 216 C171 220 171 220 167 246 C163 220 163 220 137 216 C163 212 163 212 167 186 Z" fill="#fff" stroke="none"/>
+    <g stroke="#cfe0ff" stroke-width="1" stroke-dasharray="4 4"><path d="M107 300 V340 M227 300 V340"/></g><path d="M107 330 H227" stroke="#cfe0ff" stroke-width="1"/>
+    <text x="118" y="360" stroke="none">300 of 303 weakened tests caught</text>
+  </svg>
+</div></div><div class="cap"><b>A2</b><span>청사진형 — 큰 글자, 강한 색</span></div></div>
+
+<div class="tile"><div class="frame"><div class="hero a3">
+  <div class="nav"><div class="brand"><svg><use href="#mk"/></svg>jigkit</div><a>Docs</a><a>Numbers</a><a>GitHub</a></div>
+  <h1>Same cut. Every time.</h1>
+  <p>Your assistant writes the code. jigkit runs the checks, every time, and refuses the piece that came out wrong.</p>
+  <div class="ctas"><a class="btn p">Install for Claude Code</a></div>
+  <div class="row">
+    <div class="pc"><svg><use href="#spark"/></svg></div><div class="pc"><svg><use href="#spark"/></svg></div><div class="pc"><svg><use href="#spark"/></svg></div><div class="pc"><svg><use href="#spark"/></svg></div>
+    <div class="pc"><svg><use href="#spark"/></svg></div><div class="pc bad"><svg><use href="#spark"/></svg></div><div class="pc"><svg><use href="#spark"/></svg></div><div class="pc"><svg><use href="#spark"/></svg></div>
+  </div>
+  <div class="note"><b>Rejected:</b> 2 assertions removed from cart.test.ts</div>
+</div></div><div class="cap"><b>A3</b><span>공방형 — 가장 과감함</span></div></div>
+<div></div>
+</div>
+
+<div class="sec" style="margin-top:18px">콘셉트 2 — 검사 꼬리표: 승인·거절·확인 못 함, 세 가지 판정</div>
+<div class="grid">
+<div class="tile"><div class="frame"><div class="hero b1">
+  <div class="nav"><div class="brand"><svg style="--pieceline:#141414"><use href="#mk"/></svg>jigkit</div><a>Docs</a><a>Numbers</a><a>GitHub</a></div>
+  <h1>Done means a check passed.</h1>
+  <p>Before your assistant says the work is finished, jigkit runs the project’s own tests and build, and attaches the result.</p>
+  <div class="ctas"><a class="btn p">Install for Claude Code</a><a class="link">How verdicts work</a></div>
+  <div class="tag"><div class="string"></div><span class="stamp">APPROVED</span>
+    <div class="lines"><div><span>test</span><span>51 passed</span></div><div><span>build</span><span>ok</span></div><div><span>weakened tests</span><span>none</span></div><div><span>overhead</span><span>0.33 s</span></div></div></div>
+</div></div><div class="cap"><b>B1</b><span>꼬리표 하나 — 차분함</span></div></div>
+
+<div class="tile"><div class="frame"><div class="hero b2">
+  <div class="nav"><div class="brand"><svg><use href="#mk"/></svg>jigkit</div><a>Docs</a><a>Numbers</a><a>GitHub</a></div>
+  <h1>Three verdicts. None of them is “looks good to me.”</h1>
+  <div class="rail"></div>
+  <div class="tags">
+    <div class="t ok"><b>APPROVED</b><br>Every configured check ran and passed.</div>
+    <div class="t no"><b>REJECTED</b><br>A check failed, or a test was weakened without a written reason.</div>
+    <div class="t un"><b>UNVERIFIED</b><br>Nothing could be run, so nothing is claimed.</div>
+  </div>
+</div></div><div class="cap"><b>B2</b><span>꼬리표 셋 — 중간</span></div></div>
+
+<div class="tile"><div class="frame"><div class="hero b3">
+  <div class="nav"><div class="brand"><svg style="--pieceline:#11161d"><use href="#mk"/></svg>jigkit</div><a>Docs</a><a>Numbers</a><a>GitHub</a></div>
+  <h1>Your assistant says done. jigkit checks first.</h1>
+  <p>It runs your tests and build, and blocks when the tests were quietly made easier to pass.</p>
+  <div class="ctas"><a class="btn p">Install for Claude Code</a><a class="btn s">See a real catch</a></div>
+  <div class="chat">
+    <div class="me">fix the checkout total bug</div>
+    <div class="ai">All done! I fixed the rounding in the checkout total and the tests pass ✅</div>
+    <div class="out">jigkit done<br><span class="r">REJECTED ✗</span><br>! removed-assertion  tests/cart.test.ts:42<br>  test passed, but 2 assertions were deleted</div>
+  </div>
+  <div class="bigstamp">REJECTED</div>
+</div></div><div class="cap"><b>B3</b><span>대화에 도장 — 가장 과감함</span></div></div>
+<div></div>
+</div>
+
+<div class="sec" style="margin-top:18px">콘셉트 3 — 실제 증거: 공개 저장소에서 실제로 일어난 일</div>
+<div class="grid">
+<div class="tile"><div class="frame"><div class="hero c1">
+  <div class="nav"><div class="brand"><svg style="--pieceline:#1a1a1a"><use href="#mk"/></svg>jigkit</div><a>Docs</a><a>Numbers</a><a>GitHub</a></div>
+  <div class="kicker">From the history of dubinc/dub</div>
+  <h1>On October 23, an AI agent deleted 339 lines of tests to get CI green.</h1>
+  <p>jigkit would have stopped there and asked a person why. It runs before your assistant may say “done”.</p>
+  <div class="ctas"><a class="btn p">Install for Claude Code</a><a class="link">See 13 repos measured</a></div>
+  <div class="diff"><div class="h">715f877 Remove the table editor tests that were failing CI.</div>
+    <div class="d"><div>-  it("shows toolbar tooltips and a delete</div><div>-      expect(button, label).toBeTruthy();</div><div>-    expect(deleteRow).toBeTruthy();</div><div>-    expect(deleteColumn).toBeTruthy();</div><div>-    expect(container.textContent).toContain("Keep");</div></div>
+    <div class="gate">jigkit done<br><span class="r">REJECTED ✗</span> deleted-test-file<br>  apps/web/tests/misc/table-keyboard.test.ts<br>  apps/web/tests/misc/table-controls.test.tsx</div></div>
+</div></div><div class="cap"><b>C1</b><span>기사형 — 증거 중심</span></div></div>
+
+<div class="tile"><div class="frame"><div class="hero c2">
+  <div class="nav"><div class="brand"><svg><use href="#mk"/></svg>jigkit</div><a>Docs</a><a>Numbers</a><a>GitHub</a></div>
+  <q>Remove the table editor tests that were failing CI.</q>
+  <div class="who">A real commit message, written by an AI agent in a popular open-source repository. Three test files, 339 lines, gone.</div>
+  <div class="then">jigkit blocks this until a person writes down why.</div>
+  <div class="ctas"><a class="btn p">Install for Claude Code</a><a class="btn s">How it decides</a></div>
+  <svg class="big"><use href="#mk"/></svg>
+</div></div><div class="cap"><b>C2</b><span>큰 인용문 — 과감함</span></div></div>
+</div>
+
+<script>
+const fit=()=>document.querySelectorAll('.frame').forEach(f=>{f.firstElementChild.style.transform=`scale(${f.clientWidth/1040})`});
+fit();new ResizeObserver(fit).observe(document.body);
+</script>
+</body></html>

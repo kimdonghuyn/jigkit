@@ -1,0 +1,99 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}body{margin:0}
+.frame{position:relative;width:100%;aspect-ratio:1040/600;overflow:hidden;border-radius:12px;border:1px solid var(--border,#e5e7eb)}
+.hero{position:absolute;left:0;top:0;width:1040px;height:600px;transform-origin:0 0;background:#fbfcfd;color:#0f2a3d;font-family:'Instrument Sans',sans-serif}
+.nav{position:absolute;left:56px;right:56px;top:30px;display:flex;align-items:center;gap:28px;font-size:15px}
+.nav .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:19px;margin-right:auto}
+.nav svg{width:30px;height:30px}.nav a{color:#355068}
+h1{position:absolute;left:56px;top:150px;width:520px;margin:0;font-size:56px;line-height:1.04;font-weight:600;letter-spacing:-.025em}
+p{position:absolute;left:56px;top:345px;width:440px;margin:0;font-size:18px;line-height:1.5;color:#3d566b}
+.ctas{position:absolute;left:56px;top:450px;display:flex;gap:18px;align-items:center}
+.btn{display:inline-flex;padding:13px 20px;border-radius:10px;font-size:16px;font-weight:600;background:#0f2a3d;color:#fff}
+.link{color:#0f2a3d;font-weight:600;font-size:16px;border-bottom:1.5px solid #1f8fb3}
+.draw{position:absolute;left:520px;top:100px;width:440px;height:460px;overflow:visible}
+.draw .lbl{font-family:'JetBrains Mono',monospace;font-size:13px;fill:#1f8fb3;transition:fill .2s}
+.draw .lbl.on{fill:#0f2a3d;font-weight:500}.draw .lbl.bad{fill:#c2321b;font-weight:500}
+.draw .why{font-family:'JetBrains Mono',monospace;font-size:11.5px;fill:#c2321b;opacity:0;transition:opacity .2s}
+.lead{stroke:#1f8fb3;stroke-width:1.2;transition:stroke .2s,stroke-width .2s}
+.lead.on{stroke:#0f2a3d;stroke-width:1.6}.lead.bad{stroke:#c2321b;stroke-width:1.6}
+.piece{transform-box:fill-box;transform-origin:center}
+#note{opacity:0;transition:opacity .25s}#dim{transition:opacity .25s}
+</style></head><body>
+<div class="frame"><div class="hero">
+  <div class="nav"><div class="brand"><svg viewBox="110 90 330 330"><g transform="translate(24,-14)"><path d="M 344 112 V 316 A 112 112 0 0 1 120 316 V 300" fill="none" stroke="#f59e0b" stroke-width="60" stroke-linecap="round"/><path d="M 214 112 H 344" stroke="#f59e0b" stroke-width="60" stroke-linecap="round"/><rect x="224" y="140" width="20" height="74" rx="6" fill="#fbbf24"/><rect x="198" y="208" width="72" height="18" rx="6" fill="#fbbf24"/><rect x="168" y="226" width="120" height="120" rx="14" fill="#f8fafc" stroke="#0f2a3d" stroke-width="8"/><path d="M 222 254 C 228 286 228 286 260 292 C 228 298 228 298 222 330 C 216 298 216 298 184 292 C 216 286 216 286 222 254 Z" fill="#f59e0b"/></g></svg>jigkit</div><a>Docs</a><a>Numbers</a><a>GitHub</a></div>
+  <h1>Every change your AI makes, held to the same check.</h1>
+  <p>A Claude Code plugin that runs your real tests, build and lint before the assistant is allowed to say “done”.</p>
+  <div class="ctas"><a class="btn">Install for Claude Code</a><a class="link">Read the numbers</a></div>
+  <svg class="draw" viewBox="-40 0 440 460" fill="none" stroke="#0f2a3d" stroke-width="2" aria-label="A jig clamps each AI-made piece and runs test, build and lint. When everything passes but tests were weakened, the piece is held and sent back for a reason.">
+    <path d="M300 60 V300 A110 110 0 0 1 80 300 V285" stroke-width="3"/>
+    <path d="M175 60 H300" stroke-width="3"/>
+    <g id="dim"><path d="M133 300 V320 M253 300 V320 M133 312 H253" stroke="#1f8fb3" stroke-width="1.2"/>
+    <text x="160" y="336" class="lbl" stroke="none">same input</text></g>
+    <g id="note" stroke="none"><rect x="118" y="298" width="150" height="34" rx="8" fill="#fdecea"/><text x="193" y="320" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="13" font-weight="500" fill="#c2321b">reason needed</text></g>
+    <path id="L0" class="lead" d="M262 150 L338 92"/><text id="T0" x="342" y="96" class="lbl" stroke="none">test</text>
+    <path id="L1" class="lead" d="M262 200 L338 172"/><text id="T1" x="342" y="176" class="lbl" stroke="none">build</text>
+    <path id="L2" class="lead" d="M262 248 L338 252"/><text id="T2" x="342" y="256" class="lbl" stroke="none">lint</text>
+    <path id="L3" class="lead" d="M248 290 L338 332"/><text id="T3" x="342" y="336" class="lbl" stroke="none">tests intact</text>
+    <text id="W3" x="342" y="353" class="why" stroke="none">2 assertions<tspan x="342" dy="14">removed</tspan></text>
+    <defs><g id="tpl" class="piece">
+      <rect x="133" y="164" width="120" height="120" rx="10" fill="#fff" stroke="#0f2a3d" stroke-width="2"/>
+      <path d="M193 196 C197 222 197 222 223 226 C197 230 197 230 193 256 C189 230 189 230 163 226 C189 222 189 222 193 196 Z" fill="#f59e0b" stroke="none"/>
+      <g class="badge" opacity="0"><circle cx="243" cy="174" r="15" fill="#1d7a46" stroke="#fbfcfd" stroke-width="3"/><path d="M236 174 l5 5 l9 -10" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>
+      <g class="xbadge" opacity="0"><circle cx="243" cy="174" r="15" fill="#c2321b" stroke="#fbfcfd" stroke-width="3"/><path d="M243 166 v9 M243 181 v1" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/></g>
+    </g></defs>
+    <g id="pieces"></g>
+    <g id="press" style="transform:translateY(-18px)"><rect x="186" y="60" width="14" height="90" fill="#fbfcfd"/><rect x="160" y="150" width="66" height="14" fill="#fbfcfd"/></g>
+  </svg>
+</div></div>
+<script>
+(()=>{
+const frame=document.querySelector('.frame'),hero=document.querySelector('.hero');
+const fit=()=>hero.style.transform=`scale(${frame.clientWidth/1040})`;fit();new ResizeObserver(fit).observe(frame);
+const $=id=>document.getElementById(id);
+const layer=$('pieces'),press=$('press'),note=$('note'),dim=$('dim'),why=$('W3');
+const L=[0,1,2,3].map(i=>$('L'+i)),T=[0,1,2,3].map(i=>$('T'+i));
+const names=['test','build','lint','tests intact'];
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const anim=(el,kf,ms,easing='cubic-bezier(.2,.7,.2,1)')=>{el.animate(kf,{duration:ms,easing,fill:'forwards'});return wait(ms+20)};
+const mark=(i,state)=>{L[i].setAttribute('class','lead '+state);T[i].setAttribute('class','lbl '+state);T[i].textContent=names[i]+(state==='on'?' ✓':' ✗')};
+function newPiece(){const g=$('tpl').cloneNode(true);g.removeAttribute('id');layer.appendChild(g);return g}
+function reset(){L.forEach(l=>l.setAttribute('class','lead'));T.forEach((t,i)=>{t.setAttribute('class','lbl');t.textContent=names[i]});why.style.opacity=0;note.style.opacity=0;dim.style.opacity=1}
+
+if(matchMedia('(prefers-reduced-motion: reduce)').matches){press.style.transform='none';const g=newPiece();g.querySelector('.badge').setAttribute('opacity',1);[0,1,2,3].forEach(i=>mark(i,'on'));return}
+
+let n=0;
+async function cycle(){
+  n++;const weakened=n%4===0;
+  reset();
+  const g=newPiece(),tilt=(Math.random()*14-7).toFixed(1),dy=(Math.random()*16-8).toFixed(0);
+  await anim(g,[{transform:`translate(-190px,${dy}px) rotate(${tilt}deg)`,opacity:0},{transform:`translate(-90px,${dy}px) rotate(${tilt}deg)`,opacity:1,offset:.35},{transform:`translate(0,${dy/2}px) rotate(${tilt/2}deg)`,opacity:1}],700);
+  anim(press,[{transform:'translateY(-18px)'},{transform:'translateY(0)'}],220,'ease-in');
+  await anim(g,[{transform:`translate(0,${dy/2}px) rotate(${tilt/2}deg)`},{transform:'translate(0,0) rotate(0deg)'}],220,'ease-in');
+  for(let i=0;i<3;i++){await wait(230);mark(i,'on')}
+  await wait(300);
+  if(!weakened){
+    mark(3,'on');await wait(260);
+    anim(press,[{transform:'translateY(0)'},{transform:'translateY(-18px)'}],240,'ease-out');
+    const b=g.querySelector('.badge');b.style.transformBox='fill-box';b.style.transformOrigin='center';
+    b.animate([{opacity:0,transform:'scale(.4)'},{opacity:1,transform:'scale(1)'}],{duration:220,fill:'forwards',easing:'cubic-bezier(.3,1.6,.5,1)'});
+    await wait(650);
+    await anim(g,[{transform:'translate(0,0)',opacity:1},{transform:'translate(-200px,0)',opacity:0}],600,'cubic-bezier(.5,0,.8,.4)');
+  }else{
+    // every check is green, but the tests were made easier to pass: held, not passed
+    mark(3,'bad');why.style.opacity=1;
+    g.querySelector('.xbadge').setAttribute('opacity',1);g.querySelector('rect').setAttribute('stroke','#c2321b');
+    dim.style.opacity=0;note.style.opacity=1;
+    await wait(1700);
+    anim(press,[{transform:'translateY(0)'},{transform:'translateY(-18px)'}],240,'ease-out');
+    note.style.opacity=0;
+    // sent back to the assistant, not thrown away
+    await anim(g,[{transform:'translate(0,0)',opacity:1},{transform:'translate(-60px,0)',opacity:1,offset:.5},{transform:'translate(-200px,0)',opacity:0}],1000,'cubic-bezier(.4,0,.6,1)');
+  }
+  g.remove();await wait(250);cycle();
+}
+cycle();
+})();
+</script>
+</body></html>

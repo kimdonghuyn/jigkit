@@ -1,0 +1,113 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--veil:linear-gradient(180deg,rgba(18,12,6,.5),rgba(18,12,6,.62));--glass:rgba(24,17,10,.42);--glass-strong:rgba(255,255,255,.2);--edge:rgba(255,255,255,.16);--text:#fff;--muted:rgba(255,255,255,.78);--amber:#ffb42e;--up:#7ee2a8;--down:#ff9b85}
+*{box-sizing:border-box}
+body{margin:0}
+.scene{position:relative;border-radius:18px;overflow:hidden;color:var(--text);font-family:'IBM Plex Sans KR',sans-serif;font-size:13px;line-height:1.5;font-variant-numeric:tabular-nums;
+  background:url(BG_URL) center/cover no-repeat;padding:16px 16px 18px 70px;min-height:640px}
+.scene::before{content:"";position:absolute;inset:0;background:var(--veil,linear-gradient(180deg,rgba(20,14,8,.18),rgba(20,14,8,.32)));pointer-events:none}
+.scene>*{position:relative}
+.glass{background:var(--glass);backdrop-filter:blur(22px) saturate(150%);-webkit-backdrop-filter:blur(22px) saturate(150%);border:1px solid var(--edge);border-radius:18px;box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 10px 30px rgba(0,0,0,.18)}
+.dock{position:absolute;left:14px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:6px;padding:7px;border-radius:999px}
+.dock button{all:unset;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;cursor:pointer;color:var(--text)}
+.dock button[aria-current]{background:#fff;color:#2a2117}
+.dock svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:18px}
+.nav{display:flex;gap:4px;padding:4px;border-radius:999px}
+.nav a{padding:5px 13px;border-radius:999px;color:var(--text);text-decoration:none;font-size:12.5px;font-weight:500}
+.nav a[aria-current]{background:rgba(255,255,255,.9);color:#2a2117}
+.me{display:flex;align-items:center;gap:8px}
+.bell{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;position:relative}
+.bell svg{width:16px;height:16px;fill:none;stroke:#fff;stroke-width:1.8}
+.bell i{position:absolute;top:5px;right:6px;width:7px;height:7px;border-radius:50%;background:var(--amber)}
+.avatar{width:32px;height:32px;border-radius:50%;background:var(--amber);color:#2a2117;font-weight:700;display:grid;place-items:center;font-size:13px}
+.hello{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.hello h1{margin:0;font-size:22px;font-weight:600;letter-spacing:-.02em;line-height:1.25}
+.hello p{margin:2px 0 0;color:rgba(255,255,255,.92);font-size:12.5px}
+.seg{display:flex;padding:3px;border-radius:999px}
+.seg button{all:unset;cursor:pointer;padding:4px 12px;border-radius:999px;font-size:12px;color:var(--text)}
+.seg button[aria-pressed=true]{background:rgba(255,255,255,.9);color:#2a2117;font-weight:600}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:10px}
+.kpi{padding:12px 14px}
+.kpi .l{color:var(--muted);font-size:12px}
+.kpi .v{font-size:21px;font-weight:600;letter-spacing:-.02em;line-height:1.3}
+.kpi .v small{font-size:12px;font-weight:500;margin-left:2px;color:var(--muted)}
+.kpi .row{display:flex;justify-content:space-between;align-items:flex-end;margin-top:4px}
+.pill{font-size:11.5px;font-weight:600;padding:1px 8px;border-radius:999px;background:rgba(10,30,18,.55);color:var(--up);white-space:nowrap}
+.kpi svg{width:58px;height:22px;fill:none;stroke:#fff;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;opacity:.9}
+.main{display:grid;grid-template-columns:1.6fr 1fr;gap:10px}
+.panel{padding:14px 16px}
+.ph{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px}
+.ph h2{margin:0;font-size:14px;font-weight:600}
+.ph span{color:var(--muted);font-size:12px}
+.chart svg{display:block;width:100%;height:auto}
+.todo{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.task{display:flex;gap:10px;align-items:flex-start;padding:10px 11px;border-radius:12px;background:rgba(0,0,0,.22);border-left:3px solid var(--c,#fff)}
+.task b{display:block;font-weight:600;font-size:12.5px}
+.task span{color:var(--muted);font-size:11.5px}
+.task time{margin-left:auto;font-size:11.5px;color:var(--muted);white-space:nowrap}
+.cta{all:unset;cursor:pointer;margin-top:10px;display:block;text-align:center;background:var(--amber);color:#2a2117;font-weight:600;font-size:12.5px;padding:8px;border-radius:12px}
+button:focus-visible,a:focus-visible{outline:2px solid #fff;outline-offset:2px}
+@media (max-width:640px){.scene{padding:14px}.dock{display:none}.kpis{grid-template-columns:repeat(2,1fr)}.main{grid-template-columns:1fr}.nav a:nth-child(n+3){display:none}}
+</style></head><body>
+<div class="scene">
+  <nav class="dock glass" aria-label="바로가기">
+    <button aria-current="page" aria-label="홈"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg></button>
+    <button aria-label="주문"><svg viewBox="0 0 24 24"><path d="M6 7h12l-1 13H7z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg></button>
+    <button aria-label="상품"><svg viewBox="0 0 24 24"><path d="M3 7l9-4 9 4-9 4z"/><path d="M3 7v10l9 4 9-4V7"/><path d="M12 11v10"/></svg></button>
+    <button aria-label="고객 문의"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H8l-4 4z"/></svg></button>
+    <button aria-label="설정"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button>
+  </nav>
+
+  <div class="top">
+    <div class="nav glass"><a href="#" aria-current="page">홈</a><a href="#">주문</a><a href="#">상품</a><a href="#">정산</a></div>
+    <div class="me"><div class="bell glass"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><i></i></div><div class="avatar">결</div></div>
+  </div>
+
+  <div class="hello">
+    <div><h1>좋은 저녁이에요, 결 스튜디오</h1><p>최근 30일 동안 스마트스토어와 자사몰에서 있었던 일이에요</p></div>
+    <div class="seg glass" role="group" aria-label="기간"><button aria-pressed="false">7일</button><button aria-pressed="true">30일</button><button aria-pressed="false">90일</button></div>
+  </div>
+
+  <div class="kpis">
+    <div class="kpi glass"><div class="l">매출</div><div class="v">5,932<small>만원</small></div><div class="row"><span class="pill">+27.7%</span><svg viewBox="0 0 58 22"><path d="M1 18 9 16 17 17 25 12 33 13 41 5 49 9 57 7"/></svg></div></div>
+    <div class="kpi glass"><div class="l">주문</div><div class="v">4,118<small>건</small></div><div class="row"><span class="pill">+18.2%</span><svg viewBox="0 0 58 22"><path d="M1 16 9 17 17 13 25 14 33 10 41 11 49 7 57 6"/></svg></div></div>
+    <div class="kpi glass"><div class="l">객단가</div><div class="v">14,405<small>원</small></div><div class="row"><span class="pill">+8.0%</span><svg viewBox="0 0 58 22"><path d="M1 14 9 15 17 12 25 13 33 11 41 12 49 9 57 10"/></svg></div></div>
+    <div class="kpi glass"><div class="l">반품률</div><div class="v">2.1<small>%</small></div><div class="row"><span class="pill">−0.4%p</span><svg viewBox="0 0 58 22"><path d="M1 6 9 8 17 7 25 10 33 9 41 13 49 12 57 15"/></svg></div></div>
+  </div>
+
+  <div class="main">
+    <div class="panel glass chart">
+      <div class="ph"><h2>일별 매출</h2><span>점선은 그 전 30일</span></div>
+      <svg id="chart" viewBox="0 0 440 210" role="img" aria-label="최근 30일 일별 매출. 11월 2일 아우터 기획전에 388만 원으로 가장 높음"></svg>
+    </div>
+    <div class="panel glass">
+      <div class="ph"><h2>오늘 할 일</h2><span>11월 9일 일요일</span></div>
+      <div class="todo">
+        <div class="task" style="--c:var(--amber)"><div><b>반품 요청 7건 답하기</b><span>3건은 오늘 자정에 자동 승인</span></div><time>오늘</time></div>
+        <div class="task" style="--c:#9fc7ff"><div><b>캐시미어 머플러 재입고</b><span>남은 수량 12개</span></div><time>15:00</time></div>
+        <div class="task" style="--c:#d6b8ff"><div><b>겨울 아우터 라이브</b><span>네이버 쇼핑라이브</span></div><time>20:00</time></div>
+      </div>
+      <button class="cta">반품 요청 보기</button>
+    </div>
+  </div>
+</div>
+<script>(()=>{
+const cur=[142,138,151,160,149,171,188,176,165,158,162,170,183,179,174,198,215,204,190,186,195,212,388,301,236,221,214,229,241,236];
+const prev=[128,131,126,140,145,152,149,141,138,144,150,147,155,160,152,149,158,166,161,157,163,170,175,168,162,166,171,169,174,178];
+const W=440,H=210,L=38,R=8,T=12,B=24,max=400;
+const x=i=>L+i*(W-L-R)/(cur.length-1),y=v=>T+(1-v/max)*(H-T-B);
+const path=a=>a.map((v,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(v).toFixed(1)).join(' ');
+let s='<defs><linearGradient id="fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb42e" stop-opacity=".45"/><stop offset="1" stop-color="#ffb42e" stop-opacity="0"/></linearGradient></defs>';
+[0,100,200,300,400].forEach(v=>{s+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="rgba(255,255,255,.14)"/><text x="${L-7}" y="${y(v)+4}" font-size="10.5" fill="rgba(255,255,255,.78)" text-anchor="end">${v?v+'만':'0'}</text>`});
+['10/11','10/18','10/25','11/1','11/8'].forEach((t,k)=>{s+=`<text x="${x(k*7)}" y="${H-5}" font-size="10.5" fill="rgba(255,255,255,.78)" text-anchor="middle">${t}</text>`});
+s+=`<path d="${path(cur)} L${x(29)} ${y(0)} L${x(0)} ${y(0)} Z" fill="url(#fill)"/>`;
+s+=`<path d="${path(prev)}" fill="none" stroke="rgba(255,255,255,.5)" stroke-width="1.3" stroke-dasharray="3 4"/>`;
+s+=`<path d="${path(cur)}" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>`;
+const px=x(22),py=y(388);
+s+=`<circle cx="${px}" cy="${py}" r="9" fill="#ffb42e" opacity=".3"/><circle cx="${px}" cy="${py}" r="4.5" fill="#ffb42e" stroke="#fff" stroke-width="2"/>`;
+s+=`<g transform="translate(${px-150},${py-4})"><rect width="138" height="38" rx="10" fill="rgba(30,22,14,.72)"/><text x="10" y="16" font-size="11.5" font-weight="600" fill="#fff">11/2 아우터 기획전</text><text x="10" y="30" font-size="11" fill="rgba(255,255,255,.8)">388만원, 평소의 2배</text></g>`;
+document.getElementById('chart').innerHTML=s;
+})();</script>
+</body></html>
