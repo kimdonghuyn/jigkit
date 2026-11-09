@@ -45,6 +45,20 @@ class Checks(unittest.TestCase):
         self.assertNotIn("{python}", cfg.resolve("{python} -m pytest"))
         self.assertIn("gradlew", cfg.resolve("{gradlew} test"))
 
+    def test_python_uses_the_projects_virtualenv(self):
+        # Bug: {python} always meant jigkit's own interpreter, so a project whose test tools live in
+        # .venv failed with "No module named pytest" even though its own `pytest` worked.
+        import subprocess
+        import sys
+        d = tempdir(self)
+        sub = d / "api"
+        sub.mkdir()
+        subprocess.run([sys.executable, "-m", "venv", "--without-pip", str(sub / ".venv")], check=True)
+        self.assertIn(".venv", cfg.resolve("{python} -m pytest", sub))
+        self.assertNotIn(".venv", cfg.resolve("{python} -m pytest", d))  # no venv here: fall back
+        probe = '{python} -c "import sys; sys.exit(0 if \'.venv\' in sys.prefix else 1)"'
+        self.assertEqual(checks.run_one({"name": "t", "run": probe, "cwd": "api"}, d, 60)["exit"], 0)
+
 
 class DoneCommand(unittest.TestCase):
     def test_no_config_is_a_setup_error(self):

@@ -33,6 +33,12 @@ class Detect(unittest.TestCase):
         self.assertIn(("test", "{python} -m unittest discover -s tests", "."),
                       names(self.d({"tests/test_a.py": "import unittest\n"})))
 
+    def test_python_tools_run_through_the_project_interpreter(self):
+        # ruff and mypy installed in .venv are not on PATH; run them as modules of the project's python
+        found = names(self.d({"pyproject.toml": "[project]\ndependencies = []\n[dependency-groups]\ndev = ['ruff', 'mypy', 'pytest']\n"}))
+        self.assertIn(("lint", "{python} -m ruff check .", "."), found)
+        self.assertIn(("typecheck", "{python} -m mypy .", "."), found)
+
     def test_go_rust_gradle_maven(self):
         self.assertIn(("test", "go test ./...", "."), names(self.d({"go.mod": "module x\n"})))
         self.assertIn(("test", "cargo test", "."), names(self.d({"Cargo.toml": "[package]\n"})))

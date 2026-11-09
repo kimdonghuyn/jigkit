@@ -110,10 +110,11 @@ def _python(d, rel):
         start = folder if folder != "." else "."
         out.append(_check("test", f"{{python}} -m unittest discover -s {start}", rel,
                           f"{test_files[0].relative_to(d).as_posix()} (unittest)"))
+    # run as modules of the project's interpreter: tools installed in .venv are not on PATH
     if "ruff" in text:
-        out.append(_check("lint", "ruff check .", rel, "ruff is a dependency"))
+        out.append(_check("lint", "{python} -m ruff check .", rel, "ruff is a dependency"))
     if re.search(r"\bmypy\b", text):
-        out.append(_check("typecheck", "mypy .", rel, "mypy is a dependency"))
+        out.append(_check("typecheck", "{python} -m mypy .", rel, "mypy is a dependency"))
     return out, ["python"]
 
 

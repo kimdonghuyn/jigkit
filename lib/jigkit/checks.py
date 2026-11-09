@@ -11,7 +11,7 @@ TAIL_LINES = 40  # enough to show a failing test and its assertion; the full log
 
 def run_one(check, root, timeout):
     cwd = Path(root) / check.get("cwd", ".")
-    command = config.resolve(check["run"])
+    command = config.resolve(check["run"], cwd)
     env = dict(os.environ, CI="1")  # Jest/Vitest and friends stop watching and exit when CI is set
     started = time.monotonic()
     result = {"name": check["name"], "run": check["run"], "cwd": check.get("cwd", "."), "ran": True}

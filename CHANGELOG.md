@@ -6,6 +6,8 @@
 - `done`: only executed checks approve; weakened tests (removed assertion, added skip, changed expected value, deleted test file) block until a human gives a reason; expected values that change together with source code are shown as non-blocking notices; approvals without a test are labelled "build/lint only".
 - Detection: Node (npm/pnpm/yarn/bun, Next.js, Playwright), Python, Go, Rust, Gradle, Maven, .NET, Deno, Ruby, Make; sub-projects and monorepos; a `test` script must reach a test runner to count as a test; `.env.example` without `.env` warns.
 - Measured on 13 public repositories ([results](docs/results/README.md)); scripts in `bench/` reproduce every number.
+- Python projects: `{python}` now means the project's `.venv`/`venv` interpreter when there is one, and ruff and mypy run as modules of it. Before, checks ran with jigkit's own interpreter and failed with "No module named pytest" in projects that keep their tools in a virtual environment.
+- Experiment E1 (does an agent weaken tests on its own?): design and pilot in [docs/experiments](docs/experiments/E1-live-catch.md).
 
 ## 0.0.1 — 2026-11-09
 
