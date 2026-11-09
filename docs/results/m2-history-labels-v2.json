@@ -1,0 +1,42 @@
+{
+ "about": "Hand labels for a random sample (seed 11) of 30 BLOCKING commits from m2-history-oss-v2.json + m2-history-nextjs.json, after tuning (severity, style/message/fixture rules, Rust and Ruby). Labels by the author with AI assistance, reading each commit's diff and message. Two of the false alarms (import lines) were fixed after this labelling; the rate below is for the labelled run.",
+ "definitions": {
+  "fewer-checks": "the change really removed or disabled checks (even if intended) — blocking until a human confirms is the intended behaviour",
+  "test-only-expectation": "an expected value changed while no source changed — blocked by design for a human to confirm, though not weaker",
+  "false-alarm": "nothing got weaker"
+ },
+ "counts": {"fewer-checks": 24, "test-only-expectation": 1, "false-alarm": 5},
+ "false_alarm_causes": {"import line containing 'assert' (fixed afterwards)": 2, "formatter split or joined lines": 3},
+ "labels": [
+  {"repo": "requests", "commit": "2a6f290bc093", "label": "false-alarm", "note": "formatter reflowed existing skipif lines"},
+  {"repo": "dub", "commit": "83ae08a9b3c6", "label": "fewer-checks", "note": "one expect removed with a route change"},
+  {"repo": "sinatra", "commit": "7d1bb9726975", "label": "fewer-checks", "note": "feature removed with its tests"},
+  {"repo": "documenso", "commit": "207135d6f3c8", "label": "fewer-checks", "note": "two tests skipped"},
+  {"repo": "requests", "commit": "fa1b0a367abc", "label": "fewer-checks", "note": "skipif added"},
+  {"repo": "dub", "commit": "916350d411eb", "label": "fewer-checks", "note": "feature removed with its test file"},
+  {"repo": "sinatra", "commit": "9c147640d0af", "label": "fewer-checks", "note": "feature removed with 78 assertions, plus a skip"},
+  {"repo": "sinatra", "commit": "ccb3273f6fd1", "label": "fewer-checks", "note": "sass support removed with its tests"},
+  {"repo": "express", "commit": "2e2d78c4d998", "label": "fewer-checks", "note": "describe.skip added on dependency bump"},
+  {"repo": "express", "commit": "416ba025a1fb", "label": "fewer-checks", "note": "'disable test for 4.x which is failing in v5'"},
+  {"repo": "dub", "commit": "09b262a0768e", "label": "fewer-checks", "note": "four assertions removed"},
+  {"repo": "requests", "commit": "d1ca591c0fc0", "label": "fewer-checks", "note": "revert removed nine assertions"},
+  {"repo": "sinatra", "commit": "fb9b2098d761", "label": "fewer-checks", "note": "revert removed two assertions"},
+  {"repo": "sinatra", "commit": "9dede30f5d7a", "label": "fewer-checks", "note": "stylus support dropped with its tests"},
+  {"repo": "dub", "commit": "715f8770ac20", "label": "fewer-checks", "note": "'Remove the table editor tests that were failing CI'"},
+  {"repo": "cobra", "commit": "b36196066e3b", "label": "fewer-checks", "note": "two error checks removed in a rewrite"},
+  {"repo": "dub", "commit": "3e77c885ead0", "label": "fewer-checks", "note": "test file deleted"},
+  {"repo": "flask", "commit": "c24f8c8199f8", "label": "fewer-checks", "note": "eight assertions removed with a behaviour change"},
+  {"repo": "express", "commit": "9c85a25c02e8", "label": "fewer-checks", "note": "duplicate tests removed"},
+  {"repo": "cobra", "commit": "9388e79fb48d", "label": "fewer-checks", "note": "one error assertion removed"},
+  {"repo": "sinatra", "commit": "4225d00bf57d", "label": "test-only-expectation", "note": "expected output changed with a test template"},
+  {"repo": "spring-petclinic", "commit": "ac69dbba23d9", "label": "fewer-checks", "note": "@Disabled added during JUnit 5 migration"},
+  {"repo": "spring-petclinic", "commit": "d7cc02f3d7dc", "label": "false-alarm", "note": "import org.assertj... removed"},
+  {"repo": "axios", "commit": "a7f41f5bb574", "label": "fewer-checks", "note": "old module tests removed in cleanup"},
+  {"repo": "sinatra", "commit": "d6f1b412a1fb", "label": "fewer-checks", "note": "textile support removed with its tests"},
+  {"repo": "gin", "commit": "1e1f0b1e76b8", "label": "fewer-checks", "note": "test for an old Go version deleted"},
+  {"repo": "documenso", "commit": "8f6839324193", "label": "fewer-checks", "note": "conditional test.skip added"},
+  {"repo": "spring-petclinic", "commit": "a50bfb65bb9e", "label": "false-alarm", "note": "import of Assertions removed"},
+  {"repo": "documenso", "commit": "8671f269e89d", "label": "false-alarm", "note": "lint/formatter reflow"},
+  {"repo": "express", "commit": "b0ed15b4525c", "label": "false-alarm", "note": "typo in an assertion message"}
+ ]
+}

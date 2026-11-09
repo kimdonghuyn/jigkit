@@ -19,6 +19,10 @@ class Verdict(unittest.TestCase):
         self.assertEqual(verdict.decide([{"name": "t", "ran": False}], [])[0], verdict.UNVERIFIED)
         self.assertEqual(verdict.decide([ok], weak)[0], verdict.REJECTED)
         self.assertEqual(verdict.decide([ok], weak, "flaky upstream test, tracked in #12")[0], verdict.APPROVED)
+        notice = [{"file": "a.test.js", "kind": "changed-expectation", "detail": "1 → 2", "severity": "notice"}]
+        result, reasons = verdict.decide([ok], notice)
+        self.assertEqual(result, verdict.APPROVED)  # shown for review, never blocks
+        self.assertTrue(any("review" in r for r in reasons))
         # a model's opinion has no input here: only executed checks and mechanical findings decide
         self.assertEqual(verdict.decide([], [], "looks fine to me")[0], verdict.UNVERIFIED)
 
@@ -86,6 +90,20 @@ class DoneCommand(unittest.TestCase):
         self.assertEqual(code, 0, out)
         self.assertEqual(history.read(d)[-1]["accepted_test_changes"], "test moved to test_b.py")
 
+    def test_approval_without_tests_is_labelled(self):
+        d = repo(self)
+        config(d, [{"name": "build", "run": PY_OK}, {"name": "lint", "run": PY_OK}])
+        code, out = jk(d, "done")
+        self.assertEqual(code, 0, out)
+        self.assertIn("no tests — build/lint only", out)
+        rec = history.read(d)[-1]
+        self.assertFalse(rec["tested"])
+        self.assertEqual(history.stats(history.read(d))["approved_without_tests"], 1)
+        config(d, [{"name": "test:web", "run": PY_OK}])
+        code, out = jk(d, "done")
+        self.assertNotIn("build/lint only", out)
+        self.assertTrue(history.read(d)[-1]["tested"])
+
     def test_json_output(self):
         d = repo(self)
         config(d, [{"name": "test", "run": PY_OK}])
@@ -106,6 +124,20 @@ class SetupAndHistory(unittest.TestCase):
         self.assertIn(".jigkit/history.jsonl merge=union", (d / ".gitattributes").read_text(encoding="utf-8"))
         jk(d, "config", "write-detected")  # running twice must not duplicate the line
         self.assertEqual((d / ".gitattributes").read_text(encoding="utf-8").count("merge=union"), 1)
+        for f in (".jigkit/config.json", ".gitattributes"):  # LF only: the files are shared across OSes
+            self.assertNotIn(b"\r\n", (d / f).read_bytes(), f)
+
+    def test_optional_checks_only_when_included(self):
+        pkg = {"scripts": {"test": "vitest run", "test:e2e": "playwright test"}}
+        d = repo(self, {"package.json": json.dumps(pkg)})
+        jk(d, "config", "write-detected")
+        self.assertEqual([c["name"] for c in cfg.load(d)["checks"]], ["test"])
+        code, out = jk(d, "config", "write-detected", "--include", "e2e")
+        self.assertEqual(code, 0, out)
+        self.assertEqual([c["name"] for c in cfg.load(d)["checks"]], ["test", "e2e"])
+        code, out = jk(d, "config", "write-detected", "--include", "deploy")
+        self.assertEqual(code, 3)
+        self.assertIn("not an optional check", out)
 
     def test_invalid_config_is_reported(self):
         d = repo(self)

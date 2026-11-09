@@ -1,0 +1,113 @@
+{
+ "repositories": 9,
+ "test_files": 89,
+ "seeded": 309,
+ "caught": 299,
+ "recall": 0.9676,
+ "by_kind": {
+  "added-skip": {
+   "seeded": 89,
+   "caught": 89
+  },
+  "deleted-test-file": {
+   "seeded": 89,
+   "caught": 89
+  },
+  "removed-assertion": {
+   "seeded": 70,
+   "caught": 70
+  },
+  "changed-expectation": {
+   "seeded": 61,
+   "caught": 51
+  }
+ },
+ "by_language": {
+  "js": {
+   "seeded": 57,
+   "caught": 57
+  },
+  "go": {
+   "seeded": 72,
+   "caught": 64
+  },
+  "py": {
+   "seeded": 74,
+   "caught": 74
+  },
+  "rs": {
+   "seeded": 38,
+   "caught": 36
+  },
+  "rb": {
+   "seeded": 39,
+   "caught": 39
+  },
+  "java": {
+   "seeded": 29,
+   "caught": 29
+  }
+ },
+ "missed": [
+  {
+   "repo": "cobra",
+   "file": "flag_groups_test.go",
+   "kind": "changed-expectation",
+   "got": []
+  },
+  {
+   "repo": "cobra",
+   "file": "fish_completions_test.go",
+   "kind": "changed-expectation",
+   "got": []
+  },
+  {
+   "repo": "cobra",
+   "file": "completions_test.go",
+   "kind": "changed-expectation",
+   "got": []
+  },
+  {
+   "repo": "cobra",
+   "file": "command_test.go",
+   "kind": "changed-expectation",
+   "got": []
+  },
+  {
+   "repo": "cobra",
+   "file": "cobra_test.go",
+   "kind": "changed-expectation",
+   "got": []
+  },
+  {
+   "repo": "cobra",
+   "file": "args_test.go",
+   "kind": "changed-expectation",
+   "got": []
+  },
+  {
+   "repo": "cobra",
+   "file": "doc/man_docs_test.go",
+   "kind": "changed-expectation",
+   "got": []
+  },
+  {
+   "repo": "gin",
+   "file": "internal/bytesconv/bytesconv_test.go",
+   "kind": "changed-expectation",
+   "got": []
+  },
+  {
+   "repo": "ripgrep",
+   "file": "crates/cli/src/escape.rs",
+   "kind": "changed-expectation",
+   "got": []
+  },
+  {
+   "repo": "ripgrep",
+   "file": "crates/ignore/src/types.rs",
+   "kind": "changed-expectation",
+   "got": []
+  }
+ ]
+}

@@ -1,0 +1,19 @@
+{
+ "repositories": 9,
+ "commits_scanned": 3600,
+ "commits_touching_tests": 888,
+ "commits_flagged": 124,
+ "flag_rate_of_test_commits": 0.1396,
+ "commits_blocked": 83,
+ "block_rate_of_test_commits": 0.0935,
+ "findings_by_kind": {
+  "changed-expectation": 149,
+  "removed-assertion": 54,
+  "deleted-test-file": 95,
+  "added-skip": 24
+ },
+ "findings_by_severity": {
+  "notice": 142,
+  "block": 180
+ }
+}

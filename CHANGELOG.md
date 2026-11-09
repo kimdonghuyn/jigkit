@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — v0.1
+
+- `setup`, `done`, `fix`, `doctor` skills on a shared standard-library core (`lib/jigkit`).
+- `done`: only executed checks approve; weakened tests (removed assertion, added skip, changed expected value, deleted test file) block until a human gives a reason; expected values that change together with source code are shown as non-blocking notices; approvals without a test are labelled "build/lint only".
+- Detection: Node (npm/pnpm/yarn/bun, Next.js, Playwright), Python, Go, Rust, Gradle, Maven, .NET, Deno, Ruby, Make; sub-projects and monorepos; a `test` script must reach a test runner to count as a test; `.env.example` without `.env` warns.
+- Measured on 13 public repositories ([results](docs/results/README.md)); scripts in `bench/` reproduce every number.
+
 ## 0.0.1 — 2026-11-09
 
 - Repository skeleton: plugin manifest, logo and icon, MIT license, README in English and Korean, contributor rules (`CLAUDE.md`), roadmap.

@@ -16,6 +16,8 @@ Pass `--claimed-done` when you (the assistant) were about to say the work is fin
 ## Rules
 
 - **Never say "done", "fixed", "works" or "passes" unless the verdict is APPROVED.** Report the verdict in the user's language, with the check lines as printed.
+- **APPROVED (no tests — build/lint only):** say exactly that — it builds and lints, but nothing verified the behaviour. Do not say it works. Offer to add a test for what was just changed (with the user's go-ahead before installing anything).
+- **Lines starting with `~`** are expected values that changed together with source code. They do not block. Point them out so the user can confirm the new values are intended.
 - **REJECTED — a check failed:** show the failing check's last lines, fix the cause (not the test), and run `done` again. Repeat until approved or until you need the user.
 - **REJECTED — tests weakened:** show each finding. Do not edit tests back and forth to hide it. Ask the user whether the test change is intended. Only if the user gives a reason, re-run with `--accept-test-changes "<the user's reason, verbatim>"`. Never write the reason yourself.
 - **UNVERIFIED — nothing executed:** say plainly that nothing proves the change works. Offer `/jigkit:setup` or ask which command tests this project.

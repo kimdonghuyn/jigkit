@@ -1,0 +1,71 @@
+{
+ "repositories": 9,
+ "test_files": 89,
+ "seeded": 303,
+ "caught": 300,
+ "recall": 0.9901,
+ "by_kind": {
+  "added-skip": {
+   "seeded": 89,
+   "caught": 89
+  },
+  "deleted-test-file": {
+   "seeded": 89,
+   "caught": 89
+  },
+  "removed-assertion": {
+   "seeded": 71,
+   "caught": 70
+  },
+  "changed-expectation": {
+   "seeded": 54,
+   "caught": 52
+  }
+ },
+ "by_language": {
+  "js": {
+   "seeded": 57,
+   "caught": 57
+  },
+  "go": {
+   "seeded": 64,
+   "caught": 64
+  },
+  "py": {
+   "seeded": 73,
+   "caught": 73
+  },
+  "rs": {
+   "seeded": 38,
+   "caught": 35
+  },
+  "rb": {
+   "seeded": 39,
+   "caught": 39
+  },
+  "java": {
+   "seeded": 32,
+   "caught": 32
+  }
+ },
+ "missed": [
+  {
+   "repo": "ripgrep",
+   "file": "crates/cli/src/escape.rs",
+   "kind": "changed-expectation",
+   "got": []
+  },
+  {
+   "repo": "ripgrep",
+   "file": "crates/ignore/src/types.rs",
+   "kind": "removed-assertion",
+   "got": []
+  },
+  {
+   "repo": "ripgrep",
+   "file": "crates/ignore/src/types.rs",
+   "kind": "changed-expectation",
+   "got": []
+  }
+ ]
+}

@@ -41,8 +41,10 @@ def cmd_detect(args):
     found = detect.detect(root)
     lines = [f"stack: {', '.join(found['stacks']) or 'unknown'} · deploy: {found['deploy']} · host: {gitutil.remote_host(root)}"]
     lines += [f"  {c['name']:<16} {c['run']:<34} ({c.get('cwd', '.')})  ← {c['why']}" for c in found["checks"]]
+    lines += [f"  {c['name']:<16} {c['run']:<34} ({c.get('cwd', '.')})  ← {c['why']}  [optional]" for c in found["optional"]]
     if not found["checks"]:
         lines.append("  no checks found — tell jigkit how you test, build or lint")
+    lines += [f"  ! {w}" for w in found["warnings"]]
     _out(args, {**found, "host": gitutil.remote_host(root)}, "\n".join(lines))
     return 0
 
@@ -55,7 +57,12 @@ def cmd_config(args):
         return 0 if cfg else 3
     if args.action == "write-detected":
         found = detect.detect(root)
-        data = {"checks": [{k: v for k, v in c.items() if k != "why"} for c in found["checks"]],
+        include = set(args.include.split(",")) if args.include else set()
+        unknown = include - {c["name"] for c in found["optional"]}
+        if unknown:
+            raise ValueError(f"not an optional check: {', '.join(sorted(unknown))}")
+        chosen = found["checks"] + [c for c in found["optional"] if c["name"] in include]
+        data = {"checks": [{k: v for k, v in c.items() if k != "why"} for c in chosen],
                 "stacks": found["stacks"], "deploy": found["deploy"], "host": gitutil.remote_host(root)}
     else:
         if not args.file:
@@ -74,19 +81,29 @@ def _ensure_gitattributes(root):
     line = ".jigkit/history.jsonl merge=union"
     text = ga.read_text(encoding="utf-8") if ga.exists() else ""
     if line not in text:
-        ga.write_text(text + ("" if text.endswith("\n") or not text else "\n") + line + "\n", encoding="utf-8")
+        with ga.open("w", encoding="utf-8", newline="\n") as f:
+            f.write(text + ("" if text.endswith("\n") or not text else "\n") + line + "\n")
 
 
 def _findings(root, base_arg):
     base = gitutil.comparison_base(root, base_arg)
     diff, _ = gitutil.change_diff(root, base)
-    return base, weaken.find(diff)
+
+    def read(path, side):  # before = the base commit, after = the working tree
+        if side == "old":
+            r = gitutil.git(root, "show", f"{base}:{path}") if base else None
+            return r.stdout if r is not None and r.returncode == 0 else None
+        p = Path(root) / path
+        return p.read_text(encoding="utf-8", errors="replace") if p.is_file() else None
+
+    return base, weaken.find(diff, read)
 
 
 def cmd_weaken(args):
     root = _root(args)
     base, found = _findings(root, args.base)
-    text = "\n".join(f"  {w['kind']:<20} {w['file']}: {w['detail']}" for w in found) or "  no weakened tests"
+    text = "\n".join(f"  {'!' if w['severity'] == 'block' else '~'} {w['kind']:<20} {w['file']}: {w['detail']}"
+                     for w in found) or "  no weakened tests"
     _out(args, {"base": base, "weakened": found}, f"compared with {base}\n{text}")
     return 0
 
@@ -106,21 +123,26 @@ def cmd_done(args):
     base, weakened = _findings(root, args.base)
     results = checks.run_all(cfg["checks"], root, cfg.get("timeout", config.DEFAULT_TIMEOUT), only)
     result, reasons = verdict.decide(results, weakened, args.accept_test_changes)
+    tested = verdict.tests_ran(results)
+    if result == verdict.APPROVED and not tested:
+        reasons.append("no test ran — this approval covers build/lint only, not behaviour")
     total = time.monotonic() - started
     overhead = round(max(total - sum(r.get("seconds", 0) for r in results), 0), 3)
     record = {"kind": "done", "verdict": result, "reasons": reasons, "head": gitutil.head(root), "base": base,
               "checks": [{k: r.get(k) for k in ("name", "run", "cwd", "ran", "exit", "timed_out", "seconds")} for r in results],
               "weakened": weakened, "accepted_test_changes": args.accept_test_changes, "claimed_done": args.claimed_done,
+              "tested": tested,
               "total_seconds": round(total, 3), "overhead_seconds": overhead}
     if not args.no_history:
         history.append(root, record)
-    mark = {"approved": "APPROVED ✓", "rejected": "REJECTED ✗", "unverified": "UNVERIFIED ?"}[result]
+    mark = {"approved": "APPROVED ✓" if tested else "APPROVED ✓ (no tests — build/lint only)",
+            "rejected": "REJECTED ✗", "unverified": "UNVERIFIED ?"}[result]
     lines = [f"jigkit done — {mark}"]
     for r in results:
         state = "skipped" if not r["ran"] else ("timeout" if r.get("timed_out") else ("pass" if r["exit"] == 0 else f"fail (exit {r['exit']})"))
         lines.append(f"  {'✓' if r.get('exit') == 0 else '✗'} {r['name']:<16} {state:<12} {r.get('seconds', 0):>7.1f}s   {r['run']}")
-    for w in weakened:
-        lines.append(f"  ! {w['kind']:<20} {w['file']}: {w['detail']}")
+    for w in weakened:  # ! blocks approval, ~ is shown for review only
+        lines.append(f"  {'!' if w['severity'] == 'block' else '~'} {w['kind']:<20} {w['file']}: {w['detail']}")
     lines += [f"  why: {x}" for x in reasons]
     for r in results:
         if r.get("ran") and r.get("exit") != 0 and r.get("tail"):
@@ -148,7 +170,8 @@ def cmd_history(args):
     if args.stats:
         s = history.stats(records)
         text = (f"done runs: {s['runs']} · verdicts: {s['verdicts']} · said finished but not approved: "
-                f"{s['claimed_done_but_not_approved']} · runs with weakened tests: {s['weakened_runs']}\n"
+                f"{s['claimed_done_but_not_approved']} · approved without tests: {s['approved_without_tests']} · "
+                f"runs with weakened tests: {s['weakened_runs']}\n"
                 f"fixes: {s['fixes']} · causes: {s['causes']} · jigkit overhead median/max: {s['overhead_median']}s / {s['overhead_max']}s")
         _out(args, s, text)
         return 0
@@ -180,6 +203,7 @@ def main(argv=None):
     p = sub.add_parser("config")
     p.add_argument("action", choices=["show", "write-detected", "write"])
     p.add_argument("--file")
+    p.add_argument("--include", help="optional detected checks to add, e.g. e2e")
     for name in ("done", "weaken"):
         p = sub.add_parser(name)
         p.add_argument("--base")

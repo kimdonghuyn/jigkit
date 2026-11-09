@@ -38,7 +38,8 @@ def save(root, data):
     p = path(root)
     p.parent.mkdir(parents=True, exist_ok=True)
     data = {"version": 1, **{k: v for k, v in data.items() if k != "version"}}
-    p.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    with p.open("w", encoding="utf-8", newline="\n") as f:  # LF everywhere: the file is shared across OSes
+        f.write(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
     return p
 
 

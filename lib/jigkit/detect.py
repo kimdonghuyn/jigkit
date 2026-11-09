@@ -31,14 +31,38 @@ def _check(name, run, cwd, why):
     return c
 
 
+TEST_SCRIPTS = ("test", "test:unit", "test:ci", "vitest", "jest")  # the first one present becomes "test"
+# A script named "test" is not always a test: one popular template's "test" runs a formatter. Count it as a
+# test only if it reaches a test runner (following "pnpm other-script" one hop at a time).
+TEST_RUNNER = re.compile(
+    r"\b(?:vitest|jest|mocha|ava|tape?|playwright|cypress|karma|jasmine|uvu|c8|nyc|pytest|rspec|deno test|bun test"
+    r"|go test|cargo test|dotnet test|ng test|react-scripts test|vue-cli-service test|node --test|tsx --test"
+    r"|turbo(?: run)? test|nx (?:run-many .*-t |affected .*-t )?test|lerna run test|run-[sp] .*test|npm-run-all .*test)\b"
+    r"|\btests?/|run[-_]?tests?\b|\.test\.[cm]?[jt]s\b|\bspec/")
+SCRIPT_CALL = re.compile(r"^(?:npm run|pnpm(?: run)?|yarn(?: run)?|bun run)\s+([\w:.-]+)")
+
+
+def _runs_tests(command, scripts, depth=0):
+    if TEST_RUNNER.search(command):
+        return True
+    m = SCRIPT_CALL.match(command.strip())
+    if m and depth < 3 and m.group(1) in scripts:
+        return _runs_tests(scripts[m.group(1)], scripts, depth + 1)
+    return False
+E2E_SCRIPTS = ("test:e2e", "e2e", "test:playwright", "playwright")  # browser tests: proposed, not enabled by default
+
+
 def _node(d, rel):
     pkg = d / "package.json"
     if not pkg.exists():
         return [], []
     try:
-        scripts = json.loads(_read(pkg) or "{}").get("scripts", {}) or {}
+        data = json.loads(_read(pkg) or "{}")
     except ValueError:
         return [], ["node"]
+    scripts = data.get("scripts", {}) or {}
+    deps = {**(data.get("dependencies") or {}), **(data.get("devDependencies") or {})}
+    stacks = ["node"] + (["nextjs"] if "next" in deps else [])
     if (d / "pnpm-lock.yaml").exists():
         pm, run, test = "pnpm", "pnpm {}", "pnpm test"
     elif (d / "yarn.lock").exists():
@@ -48,12 +72,25 @@ def _node(d, rel):
     else:
         pm, run, test = "npm", "npm run {}", "npm test"
     out, where = [], f"{rel}/package.json".lstrip("./")
-    if "test" in scripts and NPM_PLACEHOLDER not in scripts["test"]:
-        out.append(_check("test", test, rel, f'{where} scripts.test ({pm})'))
+    for script in TEST_SCRIPTS:
+        if script in scripts and NPM_PLACEHOLDER not in scripts[script]:
+            command = test if script == "test" else run.format(script)
+            if _runs_tests(scripts[script], scripts):
+                out.append(_check("test", command, rel, f"{where} scripts.{script} ({pm})"))
+            else:  # keep it as a check, but do not let it pass for a test
+                out.append(_check("test-script", command, rel,
+                                  f"{where} scripts.{script} runs `{scripts[script][:40]}` — no test runner found"))
+            break
     for script, name in (("typecheck", "typecheck"), ("type-check", "typecheck"), ("lint", "lint"), ("build", "build")):
         if script in scripts and not any(c["name"] == name for c in out):
             out.append(_check(name, run.format(script), rel, f"{where} scripts.{script}"))
-    return out, ["node"]
+    e2e = next((s for s in E2E_SCRIPTS if s in scripts), None)
+    if e2e:
+        out.append({**_check("e2e", run.format(e2e), rel, f"{where} scripts.{e2e} — needs a browser, slower"), "optional": True})
+    elif "@playwright/test" in deps or list(d.glob("playwright.config.*")):
+        npx = {"pnpm": "pnpm exec", "yarn": "yarn", "bun": "bunx"}.get(pm, "npx")
+        out.append({**_check("e2e", f"{npx} playwright test", rel, "Playwright is set up — needs a browser, slower"), "optional": True})
+    return out, stacks
 
 
 def _python(d, rel):
@@ -164,11 +201,34 @@ def detect(root):
         runners.insert(1, _python)
         for fn in runners:
             c, s = fn(d, rel)
-            checks += [x for x in c if (x["name"], x.get("cwd", ".")) not in {(y["name"], y.get("cwd", ".")) for y in checks}]
+            for x in c:  # first proposal wins for the same check in the same folder (e.g. Gradle before Maven)
+                if (x["name"], x.get("cwd", ".")) not in {(y["name"], y.get("cwd", ".")) for y in checks}:
+                    checks.append(x)
             stacks += s
     # Two "test" checks (root and frontend/) must stay distinguishable: sub-folder ones become "test:frontend".
     names = [c["name"] for c in checks]
     for c in checks:
         if c.get("cwd") and names.count(c["name"]) > 1:
             c["name"] = f"{c['name']}:{c['cwd']}"
-    return {"checks": checks, "stacks": sorted(set(stacks)), "deploy": _deploy(root)}
+    required = [c for c in checks if not c.get("optional")]
+    optional = [{k: v for k, v in c.items() if k != "optional"} for c in checks if c.get("optional")]
+    return {"checks": required, "optional": optional, "stacks": sorted(set(stacks)), "deploy": _deploy(root),
+            "warnings": _warnings([d for d, _ in folders], required, root)}
+
+
+ENV_TEMPLATES = (".env.example", ".env.sample", ".env.template", ".env.local.example")
+ENV_FILES = (".env", ".env.local", ".env.development", ".env.development.local")
+
+
+def _warnings(folders, required, root):
+    out = []
+    for d in folders:
+        template = next((t for t in ENV_TEMPLATES if (d / t).exists()), None)
+        if template and not any((d / f).exists() for f in ENV_FILES):
+            where = d.relative_to(root).as_posix()
+            prefix = "" if where == "." else f"{where}/"
+            out.append(f"{prefix}{template} exists but no {prefix}.env / .env.local — a build that needs these "
+                       f"variables will fail for configuration, not code")
+    if required and not any(c["name"].split(":")[0] == "test" for c in required):
+        out.append("no test check found — an approval would only mean it builds and lints, not that it works")
+    return out

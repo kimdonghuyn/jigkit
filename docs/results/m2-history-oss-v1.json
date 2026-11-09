@@ -1,0 +1,13 @@
+{
+ "repositories": 9,
+ "commits_scanned": 3600,
+ "commits_touching_tests": 887,
+ "commits_flagged": 135,
+ "flag_rate_of_test_commits": 0.1522,
+ "findings_by_kind": {
+  "changed-expectation": 396,
+  "removed-assertion": 60,
+  "deleted-test-file": 136,
+  "added-skip": 22
+ }
+}

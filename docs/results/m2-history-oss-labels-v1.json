@@ -1,0 +1,41 @@
+{
+ "about": "Hand labels for a random sample (seed 7) of 30 flagged commits from m2-history-oss.json, BEFORE tuning. Labels by the author with AI assistance, reading each commit's diff and message.",
+ "definitions": {
+  "fewer-checks": "the change really removed or disabled checks (even if intended) — the detector is right to ask a human",
+  "intended-expectation": "an expected value changed together with an intended behaviour change in source code",
+  "false-alarm": "nothing got weaker (helper file without assertions deleted, quote style only, failure-message text, equivalent expression)"
+ },
+ "counts": {"fewer-checks": 10, "intended-expectation": 11, "false-alarm": 9},
+ "labels": [
+  {"repo": "gin", "commit": "1e1f0b1e76b8", "label": "fewer-checks", "note": "test file for an old Go version deleted"},
+  {"repo": "express", "commit": "94669f9289fd", "label": "fewer-checks", "note": "duplicate test removed"},
+  {"repo": "sinatra", "commit": "025e8c5eada8", "label": "intended-expectation", "note": "Content-Type format fixed in source"},
+  {"repo": "cobra", "commit": "40b5bc1437a5", "label": "fewer-checks", "note": "revert removed a check"},
+  {"repo": "cobra", "commit": "9388e79fb48d", "label": "fewer-checks", "note": "one error assertion removed"},
+  {"repo": "cobra", "commit": "2c5a0d300f8b", "label": "fewer-checks", "note": "zsh completion test file (17 assertions) deleted in a rewrite"},
+  {"repo": "requests", "commit": "210095fd08f7", "label": "fewer-checks", "note": "skipif added: Windows-only test"},
+  {"repo": "cobra", "commit": "85196307501d", "label": "fewer-checks", "note": "two line checks removed after dependency update"},
+  {"repo": "sinatra", "commit": "0f213122e021", "label": "false-alarm", "note": "view fixture without assertions deleted"},
+  {"repo": "gin", "commit": "ae3f524974fc", "label": "intended-expectation", "note": "minimum Go version message changed"},
+  {"repo": "express", "commit": "9c85a25c02e8", "label": "fewer-checks", "note": "duplicate tests removed"},
+  {"repo": "axios", "commit": "d45e73771887", "label": "intended-expectation", "note": "error message now includes the URL"},
+  {"repo": "axios", "commit": "a7f41f5bb574", "label": "false-alarm", "note": "test helpers without assertions deleted"},
+  {"repo": "flask", "commit": "5bb30270d2e6", "label": "false-alarm", "note": "equivalent expression for the same expected value"},
+  {"repo": "flask", "commit": "53b8f0821879", "label": "fewer-checks", "note": "four assertions removed"},
+  {"repo": "axios", "commit": "d9b941c3027f", "label": "false-alarm", "note": "typing helper without assertions deleted"},
+  {"repo": "express", "commit": "b0ed15b4525c", "label": "false-alarm", "note": "typo in a failure message"},
+  {"repo": "sinatra", "commit": "c112b9697f4a", "label": "intended-expectation", "note": "template engine output changed after dependency update"},
+  {"repo": "gin", "commit": "40725d85badd", "label": "false-alarm", "note": "same JSON written with backticks instead of escaped quotes"},
+  {"repo": "flask", "commit": "9f9550247a27", "label": "false-alarm", "note": "equivalent expression for the same expected value"},
+  {"repo": "axios", "commit": "2344aab6090c", "label": "intended-expectation", "note": "abort reason preserved, error code changes"},
+  {"repo": "sinatra", "commit": "8a17d4bbe09e", "label": "intended-expectation", "note": "Rack 3 header format"},
+  {"repo": "gin", "commit": "90cf4602698d", "label": "intended-expectation", "note": "minimum Go version message changed"},
+  {"repo": "cobra", "commit": "22b617914c88", "label": "false-alarm", "note": "failure-message wording in t.Errorf"},
+  {"repo": "express", "commit": "9a3f7ff4120d", "label": "intended-expectation", "note": "redirect HTML structure changed"},
+  {"repo": "gin", "commit": "ac5e84d93ce3", "label": "intended-expectation", "note": "function signature changed"},
+  {"repo": "sinatra", "commit": "8ae87a87f38d", "label": "false-alarm", "note": "quote style only (RuboCop)"},
+  {"repo": "gin", "commit": "7e298066baab", "label": "intended-expectation", "note": "minimum Go version message changed"},
+  {"repo": "sinatra", "commit": "7d1bb9726975", "label": "fewer-checks", "note": "creole support removed with its tests"},
+  {"repo": "gin", "commit": "3f818c3fa69e", "label": "intended-expectation", "note": "minimum Go version message changed"}
+ ]
+}

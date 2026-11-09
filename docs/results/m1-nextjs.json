@@ -1,0 +1,92 @@
+{
+ "repositories": 4,
+ "code_repositories": 4,
+ "with_any_check": 4,
+ "with_test": 1,
+ "with_build": 4,
+ "with_lint_or_typecheck": 2,
+ "by_stack": {
+  "nextjs": {
+   "repos": 2,
+   "with_test": 0
+  },
+  "node": {
+   "repos": 4,
+   "with_test": 1
+  }
+ },
+ "deploy": {
+  "unknown": 2,
+  "render": 1,
+  "github-actions": 1
+ },
+ "no_check_code_repos": 0,
+ "rows": [
+  {
+   "repo": "commerce",
+   "code": true,
+   "stacks": [
+    "nextjs",
+    "node"
+   ],
+   "kinds": [
+    "build",
+    "test-script"
+   ],
+   "deploy": "unknown",
+   "commands": [
+    "pnpm test",
+    "pnpm build"
+   ]
+  },
+  {
+   "repo": "documenso",
+   "code": true,
+   "stacks": [
+    "node"
+   ],
+   "kinds": [
+    "build",
+    "lint"
+   ],
+   "deploy": "render",
+   "commands": [
+    "npm run lint",
+    "npm run build"
+   ]
+  },
+  {
+   "repo": "dub",
+   "code": true,
+   "stacks": [
+    "node"
+   ],
+   "kinds": [
+    "build",
+    "lint",
+    "test"
+   ],
+   "deploy": "github-actions",
+   "commands": [
+    "pnpm test",
+    "pnpm lint",
+    "pnpm build"
+   ]
+  },
+  {
+   "repo": "saas-starter",
+   "code": true,
+   "stacks": [
+    "nextjs",
+    "node"
+   ],
+   "kinds": [
+    "build"
+   ],
+   "deploy": "unknown",
+   "commands": [
+    "pnpm build"
+   ]
+  }
+ ]
+}

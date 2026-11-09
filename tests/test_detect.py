@@ -67,6 +67,44 @@ class Detect(unittest.TestCase):
         self.assertEqual(found["deploy"], "vercel")
         self.assertTrue(all(c["why"] for c in found["checks"]))
 
+    def test_create_next_app_defaults_have_no_test_and_say_so(self):
+        found = self.d({"package.json": json.dumps({"scripts": {"dev": "next dev", "build": "next build", "start": "next start",
+                                                                 "lint": "eslint"}, "dependencies": {"next": "16.0.0"}})})
+        self.assertIn("nextjs", found["stacks"])
+        self.assertEqual({c["name"] for c in found["checks"]}, {"lint", "build"})
+        self.assertTrue(any("no test check" in w for w in found["warnings"]))
+
+    def test_a_test_script_that_runs_no_test_runner_is_not_a_test(self):
+        """Found in a popular commerce template: scripts.test runs a formatter."""
+        found = self.d({"package.json": json.dumps({"scripts": {"test": "pnpm prettier:check", "prettier:check": "prettier --check ."}}),
+                        "pnpm-lock.yaml": ""})
+        self.assertEqual([c["name"] for c in found["checks"]], ["test-script"])
+        self.assertIn("no test runner", found["checks"][0]["why"])
+        self.assertTrue(any("no test check" in w for w in found["warnings"]))
+        for script in ("turbo run test", "vitest run", "pnpm test:unit", "node --test", "mocha --require test/support/env",
+                       "./scripts/run-tests.sh"):
+            found = self.d({"package.json": json.dumps({"scripts": {"test": script, "test:unit": "jest"}})})
+            self.assertEqual(found["checks"][0]["name"], "test", script)
+
+    def test_test_unit_script_and_e2e_as_optional(self):
+        found = self.d({"package.json": json.dumps({"scripts": {"test:unit": "vitest run", "test:e2e": "playwright test",
+                                                                 "build": "next build"}})})
+        self.assertIn(("test", "npm run test:unit", "."), names(found))
+        self.assertEqual([(c["name"], c["run"]) for c in found["optional"]], [("e2e", "npm run test:e2e")])
+        self.assertNotIn("e2e", {c["name"] for c in found["checks"]})
+        self.assertFalse(any("no test check" in w for w in found["warnings"]))
+
+    def test_playwright_config_without_script(self):
+        found = self.d({"package.json": json.dumps({"scripts": {"test": "vitest"}, "devDependencies": {"@playwright/test": "1"}}),
+                        "pnpm-lock.yaml": "", "playwright.config.ts": ""})
+        self.assertEqual([c["run"] for c in found["optional"]], ["pnpm exec playwright test"])
+
+    def test_env_template_without_env_file_warns(self):
+        found = self.d({"package.json": json.dumps({"scripts": {"build": "next build"}}), ".env.example": "DATABASE_URL="})
+        self.assertTrue(any(".env.example" in w for w in found["warnings"]))
+        found = self.d({"package.json": json.dumps({"scripts": {"build": "next build"}}), ".env.example": "X=", ".env.local": "X=1"})
+        self.assertFalse(any(".env.example" in w for w in found["warnings"]))
+
     def test_empty_folder(self):
         found = self.d({"README.md": "x"})
         self.assertEqual((found["checks"], found["deploy"]), ([], "unknown"))

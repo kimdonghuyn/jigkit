@@ -1,0 +1,40 @@
+{
+ "repositories": 22,
+ "code_repositories": 22,
+ "with_any_check": 21,
+ "with_test": 19,
+ "with_build": 7,
+ "with_lint_or_typecheck": 3,
+ "by_stack": {
+  "(none detected)": {
+   "repos": 1,
+   "with_test": 0
+  },
+  "gradle": {
+   "repos": 3,
+   "with_test": 3
+  },
+  "maven": {
+   "repos": 5,
+   "with_test": 5
+  },
+  "nextjs": {
+   "repos": 1,
+   "with_test": 0
+  },
+  "node": {
+   "repos": 9,
+   "with_test": 7
+  },
+  "python": {
+   "repos": 6,
+   "with_test": 6
+  }
+ },
+ "deploy": {
+  "unknown": 20,
+  "docker": 1,
+  "vercel": 1
+ },
+ "no_check_code_repos": 1
+}

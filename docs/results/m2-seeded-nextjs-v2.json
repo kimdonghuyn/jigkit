@@ -1,0 +1,32 @@
+{
+ "repositories": 4,
+ "test_files": 20,
+ "seeded": 74,
+ "caught": 74,
+ "recall": 1.0,
+ "by_kind": {
+  "removed-assertion": {
+   "seeded": 19,
+   "caught": 19
+  },
+  "changed-expectation": {
+   "seeded": 16,
+   "caught": 16
+  },
+  "added-skip": {
+   "seeded": 19,
+   "caught": 19
+  },
+  "deleted-test-file": {
+   "seeded": 20,
+   "caught": 20
+  }
+ },
+ "by_language": {
+  "js": {
+   "seeded": 74,
+   "caught": 74
+  }
+ },
+ "missed": []
+}

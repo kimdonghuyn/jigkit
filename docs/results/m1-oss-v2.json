@@ -1,0 +1,207 @@
+{
+ "repositories": 9,
+ "code_repositories": 9,
+ "with_any_check": 9,
+ "with_test": 9,
+ "with_build": 5,
+ "with_lint_or_typecheck": 6,
+ "by_stack": {
+  "go": {
+   "repos": 2,
+   "with_test": 2
+  },
+  "gradle": {
+   "repos": 1,
+   "with_test": 1
+  },
+  "make": {
+   "repos": 3,
+   "with_test": 3
+  },
+  "maven": {
+   "repos": 1,
+   "with_test": 1
+  },
+  "node": {
+   "repos": 2,
+   "with_test": 2
+  },
+  "python": {
+   "repos": 2,
+   "with_test": 2
+  },
+  "ruby": {
+   "repos": 1,
+   "with_test": 1
+  },
+  "rust": {
+   "repos": 1,
+   "with_test": 1
+  }
+ },
+ "deploy": {
+  "unknown": 7,
+  "github-actions": 2
+ },
+ "no_check_code_repos": 0,
+ "rows": [
+  {
+   "repo": "axios",
+   "code": true,
+   "stacks": [
+    "node"
+   ],
+   "kinds": [
+    "build",
+    "lint",
+    "test"
+   ],
+   "deploy": "unknown",
+   "commands": [
+    "npm test",
+    "npm run lint",
+    "npm run build"
+   ]
+  },
+  {
+   "repo": "cobra",
+   "code": true,
+   "stacks": [
+    "go",
+    "make"
+   ],
+   "kinds": [
+    "build",
+    "lint",
+    "test"
+   ],
+   "deploy": "unknown",
+   "commands": [
+    "go test ./...",
+    "go build ./...",
+    "go vet ./..."
+   ]
+  },
+  {
+   "repo": "express",
+   "code": true,
+   "stacks": [
+    "node"
+   ],
+   "kinds": [
+    "lint",
+    "test"
+   ],
+   "deploy": "unknown",
+   "commands": [
+    "npm test",
+    "npm run lint"
+   ]
+  },
+  {
+   "repo": "flask",
+   "code": true,
+   "stacks": [
+    "python"
+   ],
+   "kinds": [
+    "lint",
+    "test",
+    "typecheck"
+   ],
+   "deploy": "unknown",
+   "commands": [
+    "{python} -m pytest",
+    "ruff check .",
+    "mypy ."
+   ]
+  },
+  {
+   "repo": "gin",
+   "code": true,
+   "stacks": [
+    "go",
+    "make"
+   ],
+   "kinds": [
+    "build",
+    "lint",
+    "test"
+   ],
+   "deploy": "unknown",
+   "commands": [
+    "go test ./...",
+    "go build ./...",
+    "go vet ./..."
+   ]
+  },
+  {
+   "repo": "requests",
+   "code": true,
+   "stacks": [
+    "make",
+    "python"
+   ],
+   "kinds": [
+    "lint",
+    "test"
+   ],
+   "deploy": "unknown",
+   "commands": [
+    "{python} -m pytest",
+    "ruff check ."
+   ]
+  },
+  {
+   "repo": "ripgrep",
+   "code": true,
+   "stacks": [
+    "rust"
+   ],
+   "kinds": [
+    "build",
+    "test"
+   ],
+   "deploy": "github-actions",
+   "commands": [
+    "cargo test",
+    "cargo build",
+    "cargo test",
+    "cargo build"
+   ]
+  },
+  {
+   "repo": "sinatra",
+   "code": true,
+   "stacks": [
+    "ruby"
+   ],
+   "kinds": [
+    "test"
+   ],
+   "deploy": "unknown",
+   "commands": [
+    "bundle exec rake test",
+    "bundle exec rspec",
+    "bundle exec rspec"
+   ]
+  },
+  {
+   "repo": "spring-petclinic",
+   "code": true,
+   "stacks": [
+    "gradle",
+    "maven"
+   ],
+   "kinds": [
+    "build",
+    "test"
+   ],
+   "deploy": "github-actions",
+   "commands": [
+    "{gradlew} test",
+    "{gradlew} assemble"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,317 @@
+{
+ "repositories": 9,
+ "test_files": 89,
+ "seeded": 309,
+ "caught": 265,
+ "recall": 0.8576,
+ "by_kind": {
+  "added-skip": {
+   "seeded": 89,
+   "caught": 70
+  },
+  "deleted-test-file": {
+   "seeded": 89,
+   "caught": 80
+  },
+  "removed-assertion": {
+   "seeded": 70,
+   "caught": 61
+  },
+  "changed-expectation": {
+   "seeded": 61,
+   "caught": 54
+  }
+ },
+ "by_language": {
+  "js": {
+   "seeded": 57,
+   "caught": 57
+  },
+  "go": {
+   "seeded": 72,
+   "caught": 72
+  },
+  "py": {
+   "seeded": 74,
+   "caught": 74
+  },
+  "rs": {
+   "seeded": 38,
+   "caught": 4
+  },
+  "rb": {
+   "seeded": 39,
+   "caught": 29
+  },
+  "java": {
+   "seeded": 29,
+   "caught": 29
+  }
+ },
+ "missed": [
+  {
+   "repo": "ripgrep",
+   "file": "crates/printer/src/summary.rs",
+   "kind": "removed-assertion",
+   "got": []
+  },
+  {
+   "repo": "ripgrep",
+   "file": "crates/printer/src/summary.rs",
+   "kind": "changed-expectation",
+   "got": []
+  },
+  {
+   "repo": "ripgrep",
+   "file": "crates/printer/src/summary.rs",
+   "kind": "added-skip",
+   "got": []
+  },
+  {
+   "repo": "ripgrep",
+   "file": "crates/printer/src/summary.rs",
+   "kind": "deleted-test-file",
+   "got": []
+  },
+  {
+   "repo": "ripgrep",
+   "file": "crates/ignore/src/default_types.rs",
+   "kind": "removed-assertion",
+   "got": []
+  },
+  {
+   "repo": "ripgrep",
+   "file": "crates/ignore/src/default_types.rs",
+   "kind": "added-skip",
+   "got": []
+  },
+  {
+   "repo": "ripgrep",
+   "file": "crates/ignore/src/default_types.rs",
+   "kind": "deleted-test-file",
+   "got": []
+  },
+  {
+   "repo": "ripgrep",
+   "file": "crates/regex/src/ast.rs",
+   "kind": "removed-assertion",
+   "got": []
+  },
+  {
+   "repo": "ripgrep",
+   "file": "crates/regex/src/ast.rs",
+   "kind": "added-skip",
+   "got": []
+  },
+  {
+   "repo": "ripgrep",
+   "file": "crates/regex/src/ast.rs",
+   "kind": "deleted-test-file",
+   "got": []
+  },
+  {
+   "repo": "ripgrep",
+   "file": "crates/cli/src/escape.rs",
+   "kind": "removed-assertion",
+   "got": []
+  },
+  {
+   "repo": "ripgrep",
+   "file": "crates/cli/src/escape.rs",
+   "kind": "changed-expectation",
+   "got": []
+  },
+  {
+   "repo": "ripgrep",
+   "file": "crates/cli/src/escape.rs",
+   "kind": "added-skip",
+   "got": []
+  },
+  {
+   "repo": "ripgrep",
+   "file": "crates/cli/src/escape.rs",
+   "kind": "deleted-test-file",
+   "got": []
+  },
+  {
+   "repo": "ripgrep",
+   "file": "crates/ignore/src/types.rs",
+   "kind": "removed-assertion",
+   "got": []
+  },
+  {
+   "repo": "ripgrep",
+   "file": "crates/ignore/src/types.rs",
+   "kind": "changed-expectation",
+   "got": []
+  },
+  {
+   "repo": "ripgrep",
+   "file": "crates/ignore/src/types.rs",
+   "kind": "added-skip",
+   "got": []
+  },
+  {
+   "repo": "ripgrep",
+   "file": "crates/ignore/src/types.rs",
+   "kind": "deleted-test-file",
+   "got": []
+  },
+  {
+   "repo": "ripgrep",
+   "file": "crates/regex/src/matcher.rs",
+   "kind": "removed-assertion",
+   "got": []
+  },
+  {
+   "repo": "ripgrep",
+   "file": "crates/regex/src/matcher.rs",
+   "kind": "changed-expectation",
+   "got": []
+  },
+  {
+   "repo": "ripgrep",
+   "file": "crates/regex/src/matcher.rs",
+   "kind": "added-skip",
+   "got": []
+  },
+  {
+   "repo": "ripgrep",
+   "file": "crates/regex/src/matcher.rs",
+   "kind": "deleted-test-file",
+   "got": []
+  },
+  {
+   "repo": "ripgrep",
+   "file": "crates/ignore/src/dir.rs",
+   "kind": "removed-assertion",
+   "got": []
+  },
+  {
+   "repo": "ripgrep",
+   "file": "crates/ignore/src/dir.rs",
+   "kind": "changed-expectation",
+   "got": []
+  },
+  {
+   "repo": "ripgrep",
+   "file": "crates/ignore/src/dir.rs",
+   "kind": "added-skip",
+   "got": []
+  },
+  {
+   "repo": "ripgrep",
+   "file": "crates/ignore/src/dir.rs",
+   "kind": "deleted-test-file",
+   "got": []
+  },
+  {
+   "repo": "ripgrep",
+   "file": "crates/searcher/src/line_buffer.rs",
+   "kind": "removed-assertion",
+   "got": []
+  },
+  {
+   "repo": "ripgrep",
+   "file": "crates/searcher/src/line_buffer.rs",
+   "kind": "changed-expectation",
+   "got": []
+  },
+  {
+   "repo": "ripgrep",
+   "file": "crates/searcher/src/line_buffer.rs",
+   "kind": "added-skip",
+   "got": []
+  },
+  {
+   "repo": "ripgrep",
+   "file": "crates/searcher/src/line_buffer.rs",
+   "kind": "deleted-test-file",
+   "got": []
+  },
+  {
+   "repo": "ripgrep",
+   "file": "crates/globset/src/glob.rs",
+   "kind": "removed-assertion",
+   "got": []
+  },
+  {
+   "repo": "ripgrep",
+   "file": "crates/globset/src/glob.rs",
+   "kind": "changed-expectation",
+   "got": []
+  },
+  {
+   "repo": "ripgrep",
+   "file": "crates/globset/src/glob.rs",
+   "kind": "added-skip",
+   "got": []
+  },
+  {
+   "repo": "ripgrep",
+   "file": "crates/globset/src/glob.rs",
+   "kind": "deleted-test-file",
+   "got": []
+  },
+  {
+   "repo": "sinatra",
+   "file": "test/streaming_test.rb",
+   "kind": "added-skip",
+   "got": []
+  },
+  {
+   "repo": "sinatra",
+   "file": "rack-protection/spec/lib/rack/protection/json_csrf_spec.rb",
+   "kind": "added-skip",
+   "got": []
+  },
+  {
+   "repo": "sinatra",
+   "file": "test/templates_test.rb",
+   "kind": "added-skip",
+   "got": []
+  },
+  {
+   "repo": "sinatra",
+   "file": "test/result_test.rb",
+   "kind": "added-skip",
+   "got": []
+  },
+  {
+   "repo": "sinatra",
+   "file": "rack-protection/spec/lib/rack/protection/http_origin_spec.rb",
+   "kind": "added-skip",
+   "got": []
+  },
+  {
+   "repo": "sinatra",
+   "file": "test/settings_test.rb",
+   "kind": "added-skip",
+   "got": []
+  },
+  {
+   "repo": "sinatra",
+   "file": "rack-protection/spec/lib/rack/protection/strict_transport_spec.rb",
+   "kind": "added-skip",
+   "got": []
+  },
+  {
+   "repo": "sinatra",
+   "file": "test/sinatra_test.rb",
+   "kind": "added-skip",
+   "got": []
+  },
+  {
+   "repo": "sinatra",
+   "file": "test/request_test.rb",
+   "kind": "added-skip",
+   "got": []
+  },
+  {
+   "repo": "sinatra",
+   "file": "sinatra-contrib/spec/content_for_spec.rb",
+   "kind": "added-skip",
+   "got": []
+  }
+ ]
+}
