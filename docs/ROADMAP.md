@@ -12,20 +12,20 @@
 | Repository | GitHub, `main` only | GitLab, branch rules, merge requests |
 | Stack | any | Spring call-flow map as an add-on |
 | Where requests come from | pasted from anywhere | connected sources (Slack, GitHub Issues, Jira…) |
-| Setup | `/jigkit setup`, once | |
+| Setup | `/jigkit:setup`, once | |
 
 ## v0.1 — evidence gate + operations request
 
-- `/jigkit setup` — detect stack, check commands, deploy style, repository host; confirm; write `.jigkit/config`.
-- `/jigkit done` — run the configured checks on the current change, detect weakened tests (removed asserts, added skips, changed expectations) → approved / rejected / unverified.
-- `/jigkit fix` — normalise a pasted request → clarity checklist → fix spec → fix → `done` → reply draft.
+- `/jigkit:setup` — detect stack, check commands, deploy style, repository host; confirm; write `.jigkit/config`.
+- `/jigkit:done` — run the configured checks on the current change, detect weakened tests (removed asserts, added skips, changed expectations) → approved / rejected / unverified.
+- `/jigkit:fix` — normalise a pasted request → clarity checklist → fix spec → fix → `done` → reply draft.
 - History — one JSON line per request in `.jigkit/history.jsonl`: request → decision → change → check result → cause.
-- `/jigkit doctor` — python3, git, gh, installed version vs latest.
+- `/jigkit:doctor` — python3, git, gh, installed version vs latest.
 
 ## v0.2 — build loop, many projects, automatic intake
 
 - Solo feature flow: spec → tasks → `done` → ship.
-- `/jigkit status --all` — which of my projects has failing checks, stale deploys or new security issues.
+- `/jigkit:status --all` — which of my projects has failing checks, stale deploys or new security issues.
 - Closed-judgment helper (`decide`): code builds candidates, a fast model picks, code validates; low confidence falls back to the main model, then to you.
 - Automatic intake of customer messages without running a server: GitHub issue opened → cloud scheduled task; connected apps polled on a schedule. Then an "instant URL" — one receiver file generated for your framework that accepts any payload, masks personal data and starts a cloud run.
 - Automation levels: 0 notify · 1 draft (default) · 2 fix PR · 3 auto-reply for proven categories. Never automatic: refunds, data deletion, account changes, deploys.

@@ -1,0 +1,84 @@
+"""Check that this machine and this repository are ready for jigkit."""
+import base64
+import json
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+from . import config, gitutil
+from .history import read as read_history
+
+PLUGIN_JSON = Path(__file__).resolve().parents[2] / ".claude-plugin" / "plugin.json"
+REPO = "kimdonghuyn/jigkit"
+
+
+def _run(*cmd, timeout=15):
+    try:
+        p = subprocess.run(list(cmd), capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout)
+        return p.returncode, (p.stdout + p.stderr).strip()
+    except (OSError, subprocess.TimeoutExpired) as e:
+        return None, str(e)
+
+
+def installed_version():
+    try:
+        return json.loads(PLUGIN_JSON.read_text(encoding="utf-8"))["version"]
+    except (OSError, ValueError, KeyError):
+        return None
+
+
+def latest_version():
+    if not shutil.which("gh"):
+        return None
+    code, out = _run("gh", "api", f"repos/{REPO}/contents/.claude-plugin/plugin.json", "--jq", ".content")
+    if code != 0:
+        return None
+    try:
+        return json.loads(base64.b64decode(out).decode("utf-8"))["version"]
+    except (ValueError, KeyError):
+        return None
+
+
+def _vtuple(v):
+    return tuple(int(x) for x in v.split(".")) if v else ()
+
+
+def run(cwd="."):
+    items = []
+
+    def add(name, status, detail, fix=""):
+        items.append({"name": name, "status": status, "detail": detail, "fix": fix})
+
+    v = sys.version_info
+    add("python", "ok" if v >= (3, 9) else "fail", f"{v.major}.{v.minor}.{v.micro}",
+        "" if v >= (3, 9) else "install Python 3.9 or newer")
+    code, out = _run("git", "--version") if shutil.which("git") else (None, "not found")
+    add("git", "ok" if code == 0 else "fail", out.replace("git version ", ""), "" if code == 0 else "install git")
+    if shutil.which("gh"):
+        code, _ = _run("gh", "auth", "status")
+        add("gh", "ok" if code == 0 else "warn", "logged in" if code == 0 else "not logged in",
+            "" if code == 0 else "run: gh auth login  (needed for update checks and pull requests)")
+    else:
+        add("gh", "warn", "not found", "optional: install GitHub CLI for update checks and pull requests")
+    add("claude", "ok" if shutil.which("claude") else "warn", "found" if shutil.which("claude") else "not on PATH",
+        "" if shutil.which("claude") else "optional: needed later for fast-model judgments and automatic intake")
+    mine, latest = installed_version(), latest_version()
+    if mine and latest and _vtuple(latest) > _vtuple(mine):
+        add("jigkit", "warn", f"{mine} installed, {latest} available", "run: /plugin marketplace update jigkit, then restart")
+    else:
+        add("jigkit", "ok" if mine else "warn", f"{mine or '?'}" + ("" if latest else " (latest unknown)"))
+    root = gitutil.repo_root(cwd)
+    if not root:
+        add("project", "warn", "not inside a git repository", "open a project folder")
+    else:
+        cfg = None
+        try:
+            cfg = config.load(root)
+        except ValueError as e:
+            add("project", "fail", str(e), "fix .jigkit/config.json or run /jigkit setup again")
+        if cfg is not None:
+            add("project", "ok", f"{len(cfg['checks'])} check(s) configured, {len(read_history(root))} history record(s)")
+        elif not any(i["name"] == "project" for i in items):
+            add("project", "warn", "no .jigkit/config.json", "run: /jigkit setup")
+    return items

@@ -30,10 +30,10 @@
 
 | 명령 | 하는 일 |
 |---|---|
-| `/jigkit setup` | 스택·테스트·빌드·린트 명령·배포 방식을 찾아 `.jigkit/config` 에 저장 — 누가 돌려도 같은 검사 |
-| `/jigkit done` | 지금 변경에 실제 검사를 돌리고, 약해진 테스트를 찾고, 승인 / 거절 / 미검증 으로 알려 줌 |
-| `/jigkit fix` | 어디서 온 요청이든 붙여 넣기 → 명확도 확인 → 수정 명세 → 수정 → `done` 게이트 → 답장 초안 |
-| `/jigkit doctor` | python3·git·gh 와 설치된 jigkit 이 최신인지 점검 |
+| `/jigkit:setup` | 스택·테스트·빌드·린트 명령·배포 방식을 찾아 `.jigkit/config` 에 저장 — 누가 돌려도 같은 검사 |
+| `/jigkit:done` | 지금 변경에 실제 검사를 돌리고, 약해진 테스트를 찾고, 승인 / 거절 / 미검증 으로 알려 줌 |
+| `/jigkit:fix` | 어디서 온 요청이든 붙여 넣기 → 명확도 확인 → 수정 명세 → 수정 → `done` 게이트 → 답장 초안 |
+| `/jigkit:doctor` | python3·git·gh 와 설치된 jigkit 이 최신인지 점검 |
 
 그다음 계획(여러 프로젝트 한눈에 보기, 고객 문의 자동 접수, 팀 모드)은 [docs/ROADMAP.md](docs/ROADMAP.md) 에 있습니다.
 
@@ -45,7 +45,7 @@ Claude Code 에서:
 /plugin install jigkit --marketplace kimdonghuyn/jigkit
 ```
 
-Claude Code 를 다시 시작한 뒤 `/jigkit doctor` 를 실행합니다.
+Claude Code 를 다시 시작한 뒤 `/jigkit:doctor` 를 실행합니다.
 
 ## 필요한 것
 

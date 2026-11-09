@@ -30,10 +30,10 @@ If a rule can be code, it is code. A model's answer is checked by code before it
 
 | Command | What it does |
 |---|---|
-| `/jigkit setup` | Detects your stack, test/build/lint commands and how you deploy, then saves them to `.jigkit/config` so everyone runs the same checks |
-| `/jigkit done` | Runs the real checks on the current change, flags weakened tests, and returns approved / rejected / unverified |
-| `/jigkit fix` | Paste a request from anywhere → clarity check → fix spec → fix → `done` gate → reply draft |
-| `/jigkit doctor` | Checks python3, git, gh and whether your installed jigkit is the latest |
+| `/jigkit:setup` | Detects your stack, test/build/lint commands and how you deploy, then saves them to `.jigkit/config` so everyone runs the same checks |
+| `/jigkit:done` | Runs the real checks on the current change, flags weakened tests, and returns approved / rejected / unverified |
+| `/jigkit:fix` | Paste a request from anywhere → clarity check → fix spec → fix → `done` gate → reply draft |
+| `/jigkit:doctor` | Checks python3, git, gh and whether your installed jigkit is the latest |
 
 See [docs/ROADMAP.md](docs/ROADMAP.md) for what comes after (multi-project status, automatic intake of customer messages, team mode).
 
@@ -45,7 +45,7 @@ In Claude Code:
 /plugin install jigkit --marketplace kimdonghuyn/jigkit
 ```
 
-Restart Claude Code, then run `/jigkit doctor`.
+Restart Claude Code, then run `/jigkit:doctor`.
 
 ## Requirements
 

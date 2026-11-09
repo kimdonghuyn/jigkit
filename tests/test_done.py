@@ -1,0 +1,145 @@
+"""The evidence gate end to end: config → checks → weakened tests → verdict → history."""
+import json
+import unittest
+
+from _util import PY_FAIL, PY_OK, config, jk, repo, tempdir, write
+
+from jigkit import checks, history, verdict
+from jigkit import config as cfg
+
+
+class Verdict(unittest.TestCase):
+    def test_rules(self):
+        ok = {"name": "t", "ran": True, "exit": 0}
+        bad = {"name": "t", "ran": True, "exit": 1}
+        weak = [{"file": "a.test.js", "kind": "added-skip", "detail": "it.skip"}]
+        self.assertEqual(verdict.decide([ok], [])[0], verdict.APPROVED)
+        self.assertEqual(verdict.decide([ok, bad], [])[0], verdict.REJECTED)
+        self.assertEqual(verdict.decide([], [])[0], verdict.UNVERIFIED)
+        self.assertEqual(verdict.decide([{"name": "t", "ran": False}], [])[0], verdict.UNVERIFIED)
+        self.assertEqual(verdict.decide([ok], weak)[0], verdict.REJECTED)
+        self.assertEqual(verdict.decide([ok], weak, "flaky upstream test, tracked in #12")[0], verdict.APPROVED)
+        # a model's opinion has no input here: only executed checks and mechanical findings decide
+        self.assertEqual(verdict.decide([], [], "looks fine to me")[0], verdict.UNVERIFIED)
+
+
+class Checks(unittest.TestCase):
+    def test_runs_with_placeholders_and_records_tail(self):
+        d = tempdir(self)
+        r = checks.run_one({"name": "t", "run": PY_FAIL}, d, 60)
+        self.assertEqual((r["ran"], r["exit"]), (True, 1))
+        self.assertIn("boom", r["tail"])
+
+    def test_timeout_and_missing_folder(self):
+        d = tempdir(self)
+        r = checks.run_one({"name": "slow", "run": '{python} -c "import time; time.sleep(5)"'}, d, 1)
+        self.assertTrue(r["timed_out"])
+        r = checks.run_one({"name": "t", "run": PY_OK, "cwd": "nope"}, d, 60)
+        self.assertFalse(r["ran"])
+
+    def test_resolve_placeholders(self):
+        self.assertNotIn("{python}", cfg.resolve("{python} -m pytest"))
+        self.assertIn("gradlew", cfg.resolve("{gradlew} test"))
+
+
+class DoneCommand(unittest.TestCase):
+    def test_no_config_is_a_setup_error(self):
+        d = repo(self)
+        code, out = jk(d, "done")
+        self.assertEqual(code, 3)
+        self.assertIn("setup", out)
+
+    def test_approved_and_recorded(self):
+        d = repo(self)
+        config(d, [{"name": "test", "run": PY_OK}])
+        code, out = jk(d, "done", "--claimed-done")
+        self.assertEqual(code, 0, out)
+        self.assertIn("APPROVED", out)
+        rec = history.read(d)[-1]
+        self.assertEqual((rec["kind"], rec["verdict"], rec["claimed_done"]), ("done", "approved", True))
+        self.assertGreaterEqual(rec["overhead_seconds"], 0)
+
+    def test_failing_check_is_rejected_with_its_output(self):
+        d = repo(self)
+        config(d, [{"name": "test", "run": PY_OK}, {"name": "lint", "run": PY_FAIL}])
+        code, out = jk(d, "done", "--claimed-done")
+        self.assertEqual(code, 1)
+        self.assertIn("REJECTED", out)
+        self.assertIn("boom", out)
+        self.assertEqual(history.stats(history.read(d))["claimed_done_but_not_approved"], 1)
+
+    def test_nothing_executed_is_unverified_not_passed(self):
+        d = repo(self)
+        config(d, [{"name": "test", "run": PY_OK}])
+        code, out = jk(d, "done", "--only", "lint")
+        self.assertEqual(code, 2)
+        self.assertIn("UNVERIFIED", out)
+
+    def test_weakened_tests_block_until_a_reason_is_given(self):
+        d = repo(self, {"tests/test_a.py": "def test_a():\n    assert f() == 1\n"})
+        config(d, [{"name": "test", "run": PY_OK}])
+        write(d, {"tests/test_a.py": "def test_a():\n    pass\n"})
+        code, out = jk(d, "done")
+        self.assertEqual(code, 1, out)
+        self.assertIn("removed-assertion", out)
+        code, out = jk(d, "done", "--accept-test-changes", "test moved to test_b.py")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(history.read(d)[-1]["accepted_test_changes"], "test moved to test_b.py")
+
+    def test_json_output(self):
+        d = repo(self)
+        config(d, [{"name": "test", "run": PY_OK}])
+        code, out = jk(d, "--json", "done", "--no-history")
+        data = json.loads(out)
+        self.assertEqual(data["verdict"], "approved")
+        self.assertEqual(history.read(d), [])
+
+
+class SetupAndHistory(unittest.TestCase):
+    def test_write_detected_config_and_union_merge(self):
+        d = repo(self, {"package.json": json.dumps({"scripts": {"test": "jest"}})})
+        code, out = jk(d, "config", "write-detected")
+        self.assertEqual(code, 0, out)
+        data = cfg.load(d)
+        self.assertEqual(data["checks"][0]["run"], "npm test")
+        self.assertNotIn("why", data["checks"][0])
+        self.assertIn(".jigkit/history.jsonl merge=union", (d / ".gitattributes").read_text(encoding="utf-8"))
+        jk(d, "config", "write-detected")  # running twice must not duplicate the line
+        self.assertEqual((d / ".gitattributes").read_text(encoding="utf-8").count("merge=union"), 1)
+
+    def test_invalid_config_is_reported(self):
+        d = repo(self)
+        write(d, {".jigkit/config.json": json.dumps({"checks": [{"name": "test"}]})})
+        code, out = jk(d, "done")
+        self.assertEqual(code, 3)
+        self.assertIn("run", out)
+
+    def test_log_fix_and_stats(self):
+        d = repo(self)
+        write(d, {"fix.json": json.dumps({"request": "receipt email not sent", "verdict": "approved",
+                                          "cause": "deploy-environment"})})
+        code, out = jk(d, "log-fix", "--file", str(d / "fix.json"))
+        self.assertEqual(code, 0, out)
+        write(d, {"bad.json": json.dumps({"request": "x", "verdict": "approved", "cause": "gremlins"})})
+        code, _ = jk(d, "log-fix", "--file", str(d / "bad.json"))
+        self.assertNotEqual(code, 0)
+        code, out = jk(d, "history", "--stats")
+        self.assertIn("deploy-environment", out)
+
+    def test_history_survives_a_broken_line(self):
+        d = repo(self)
+        history.append(d, {"kind": "done", "verdict": "approved"})
+        with (d / ".jigkit" / "history.jsonl").open("a", encoding="utf-8") as f:
+            f.write("{not json\n")
+        history.append(d, {"kind": "done", "verdict": "rejected"})
+        self.assertEqual([r["verdict"] for r in history.read(d)], ["approved", "rejected"])
+
+    def test_doctor_runs(self):
+        d = repo(self)
+        code, out = jk(d, "doctor")
+        self.assertIn("python", out)
+        self.assertIn("setup", out)
+
+
+if __name__ == "__main__":
+    unittest.main()

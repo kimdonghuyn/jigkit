@@ -1,0 +1,208 @@
+"""Command line used by the jigkit skills.
+
+  detect                         propose checks from manifest files
+  config show | write-detected | write --file F
+  done [--base REF] [--only a,b] [--accept-test-changes REASON] [--claimed-done] [--no-history]
+  weaken [--base REF]            weakened-test findings only
+  log-fix --file F               append a fix record (JSON) to history
+  history [--stats] [--last N]
+  doctor
+
+Add --json for machine-readable output. `done` exits 0 approved, 1 rejected, 2 unverified, 3 setup error.
+"""
+import argparse
+import json
+import sys
+import time
+from pathlib import Path
+
+from . import checks, config, detect, doctor, gitutil, history, verdict, weaken
+
+FIX_CAUSES = {"requirement-missed", "design-missed", "implementation-bug", "data", "deploy-environment",
+              "external-service", "misunderstanding", "not-a-bug", "other"}
+
+
+def _out(args, data, text):
+    if args.json:
+        print(json.dumps(data, ensure_ascii=False, indent=1))
+    else:
+        print(text)
+
+
+def _root(args):
+    root = gitutil.repo_root(args.root)
+    if not root:
+        raise SystemExit("jigkit: not inside a git repository")
+    return root
+
+
+def cmd_detect(args):
+    root = _root(args)
+    found = detect.detect(root)
+    lines = [f"stack: {', '.join(found['stacks']) or 'unknown'} · deploy: {found['deploy']} · host: {gitutil.remote_host(root)}"]
+    lines += [f"  {c['name']:<16} {c['run']:<34} ({c.get('cwd', '.')})  ← {c['why']}" for c in found["checks"]]
+    if not found["checks"]:
+        lines.append("  no checks found — tell jigkit how you test, build or lint")
+    _out(args, {**found, "host": gitutil.remote_host(root)}, "\n".join(lines))
+    return 0
+
+
+def cmd_config(args):
+    root = _root(args)
+    if args.action == "show":
+        cfg = config.load(root)
+        _out(args, cfg, json.dumps(cfg, ensure_ascii=False, indent=2) if cfg else "no .jigkit/config.json — run /jigkit setup")
+        return 0 if cfg else 3
+    if args.action == "write-detected":
+        found = detect.detect(root)
+        data = {"checks": [{k: v for k, v in c.items() if k != "why"} for c in found["checks"]],
+                "stacks": found["stacks"], "deploy": found["deploy"], "host": gitutil.remote_host(root)}
+    else:
+        if not args.file:
+            raise SystemExit("config write needs --file")
+        data = json.loads(Path(args.file).read_text(encoding="utf-8"))
+    p = config.save(root, data)
+    config.load(root)  # validate what was written
+    _ensure_gitattributes(root)
+    _out(args, {"written": str(p)}, f"written: {p.relative_to(root).as_posix()}")
+    return 0
+
+
+def _ensure_gitattributes(root):
+    """History is append-only; union merge keeps every line from both branches instead of conflicting."""
+    ga = Path(root) / ".gitattributes"
+    line = ".jigkit/history.jsonl merge=union"
+    text = ga.read_text(encoding="utf-8") if ga.exists() else ""
+    if line not in text:
+        ga.write_text(text + ("" if text.endswith("\n") or not text else "\n") + line + "\n", encoding="utf-8")
+
+
+def _findings(root, base_arg):
+    base = gitutil.comparison_base(root, base_arg)
+    diff, _ = gitutil.change_diff(root, base)
+    return base, weaken.find(diff)
+
+
+def cmd_weaken(args):
+    root = _root(args)
+    base, found = _findings(root, args.base)
+    text = "\n".join(f"  {w['kind']:<20} {w['file']}: {w['detail']}" for w in found) or "  no weakened tests"
+    _out(args, {"base": base, "weakened": found}, f"compared with {base}\n{text}")
+    return 0
+
+
+def cmd_done(args):
+    started = time.monotonic()
+    root = _root(args)
+    try:
+        cfg = config.load(root)
+    except ValueError as e:
+        print(f"jigkit: {e}", file=sys.stderr)
+        return 3
+    if cfg is None:
+        print("jigkit: no .jigkit/config.json — run /jigkit setup first", file=sys.stderr)
+        return 3
+    only = set(args.only.split(",")) if args.only else None
+    base, weakened = _findings(root, args.base)
+    results = checks.run_all(cfg["checks"], root, cfg.get("timeout", config.DEFAULT_TIMEOUT), only)
+    result, reasons = verdict.decide(results, weakened, args.accept_test_changes)
+    total = time.monotonic() - started
+    overhead = round(max(total - sum(r.get("seconds", 0) for r in results), 0), 3)
+    record = {"kind": "done", "verdict": result, "reasons": reasons, "head": gitutil.head(root), "base": base,
+              "checks": [{k: r.get(k) for k in ("name", "run", "cwd", "ran", "exit", "timed_out", "seconds")} for r in results],
+              "weakened": weakened, "accepted_test_changes": args.accept_test_changes, "claimed_done": args.claimed_done,
+              "total_seconds": round(total, 3), "overhead_seconds": overhead}
+    if not args.no_history:
+        history.append(root, record)
+    mark = {"approved": "APPROVED ✓", "rejected": "REJECTED ✗", "unverified": "UNVERIFIED ?"}[result]
+    lines = [f"jigkit done — {mark}"]
+    for r in results:
+        state = "skipped" if not r["ran"] else ("timeout" if r.get("timed_out") else ("pass" if r["exit"] == 0 else f"fail (exit {r['exit']})"))
+        lines.append(f"  {'✓' if r.get('exit') == 0 else '✗'} {r['name']:<16} {state:<12} {r.get('seconds', 0):>7.1f}s   {r['run']}")
+    for w in weakened:
+        lines.append(f"  ! {w['kind']:<20} {w['file']}: {w['detail']}")
+    lines += [f"  why: {x}" for x in reasons]
+    for r in results:
+        if r.get("ran") and r.get("exit") != 0 and r.get("tail"):
+            lines += [f"  --- {r['name']} (last lines) ---"] + ["  " + l for l in r["tail"].splitlines()]
+    _out(args, {**record, "tails": {r["name"]: r.get("tail") for r in results}}, "\n".join(lines))
+    return verdict.EXIT_CODE[result]
+
+
+def cmd_log_fix(args):
+    root = _root(args)
+    entry = json.loads(Path(args.file).read_text(encoding="utf-8"))
+    if entry.get("cause") and entry["cause"] not in FIX_CAUSES:
+        raise SystemExit(f"cause must be one of: {', '.join(sorted(FIX_CAUSES))}")
+    for key in ("request", "verdict"):
+        if not entry.get(key):
+            raise SystemExit(f"fix record needs '{key}'")
+    rec = history.append(root, {"kind": "fix", **entry})
+    _out(args, rec, f"recorded fix at {rec['ts']}")
+    return 0
+
+
+def cmd_history(args):
+    root = _root(args)
+    records = history.read(root)
+    if args.stats:
+        s = history.stats(records)
+        text = (f"done runs: {s['runs']} · verdicts: {s['verdicts']} · said finished but not approved: "
+                f"{s['claimed_done_but_not_approved']} · runs with weakened tests: {s['weakened_runs']}\n"
+                f"fixes: {s['fixes']} · causes: {s['causes']} · jigkit overhead median/max: {s['overhead_median']}s / {s['overhead_max']}s")
+        _out(args, s, text)
+        return 0
+    last = records[-args.last:] if args.last else records
+    text = "\n".join(f"{r.get('ts')} {r.get('kind'):<5} {r.get('verdict', ''):<11} {', '.join(r.get('reasons', []))[:100] or r.get('request', '')[:100]}" for r in last)
+    _out(args, last, text or "no history yet")
+    return 0
+
+
+def cmd_doctor(args):
+    items = doctor.run(args.root)
+    icon = {"ok": "✓", "warn": "!", "fail": "✗"}
+    text = "\n".join(f"  {icon[i['status']]} {i['name']:<8} {i['detail']}" + (f"\n      → {i['fix']}" if i["fix"] else "") for i in items)
+    _out(args, items, text)
+    return 1 if any(i["status"] == "fail" for i in items) else 0
+
+
+def main(argv=None):
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8")
+        except (AttributeError, ValueError):
+            pass
+    ap = argparse.ArgumentParser(prog="jigkit", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--root", default=".", help="a folder inside the repository (default: current folder)")
+    ap.add_argument("--json", action="store_true")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("detect")
+    p = sub.add_parser("config")
+    p.add_argument("action", choices=["show", "write-detected", "write"])
+    p.add_argument("--file")
+    for name in ("done", "weaken"):
+        p = sub.add_parser(name)
+        p.add_argument("--base")
+        if name == "done":
+            p.add_argument("--only")
+            p.add_argument("--accept-test-changes", metavar="REASON")
+            p.add_argument("--claimed-done", action="store_true", help="the AI said the work was finished before this run")
+            p.add_argument("--no-history", action="store_true")
+    p = sub.add_parser("log-fix")
+    p.add_argument("--file", required=True)
+    p = sub.add_parser("history")
+    p.add_argument("--stats", action="store_true")
+    p.add_argument("--last", type=int)
+    sub.add_parser("doctor")
+    # --json / --root are accepted before or after the sub-command
+    argv = list(sys.argv[1:] if argv is None else argv)
+    globals_ = [a for a in argv if a == "--json"]
+    rest = [a for a in argv if a != "--json"]
+    args = ap.parse_args(globals_ + rest)
+    handler = {"detect": cmd_detect, "config": cmd_config, "done": cmd_done, "weaken": cmd_weaken,
+               "log-fix": cmd_log_fix, "history": cmd_history, "doctor": cmd_doctor}[args.cmd]
+    try:
+        return handler(args)
+    except ValueError as e:
+        print(f"jigkit: {e}", file=sys.stderr)
+        return 3

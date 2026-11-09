@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-TEXT_SUFFIXES = {".md", ".json", ".py", ".yml", ".yaml", ".toml", ".txt", ".svg", ".html", ".sh", ""}
+TEXT_SUFFIXES = {".md", ".json", ".jsonl", ".py", ".yml", ".yaml", ".toml", ".txt", ".svg", ".html", ".sh", ""}
 
 
 def load(rel):
@@ -44,7 +44,7 @@ class Readmes(unittest.TestCase):
     def test_both_languages_list_the_same_commands(self):
         en = (ROOT / "README.md").read_text(encoding="utf-8")
         ko = (ROOT / "README.ko.md").read_text(encoding="utf-8")
-        commands = lambda text: set(re.findall(r"`(/jigkit [a-z-]+)", text))
+        commands = lambda text: set(re.findall(r"`(/jigkit:[a-z-]+)", text))
         self.assertTrue(commands(en))
         self.assertEqual(commands(en), commands(ko), "update README.md and README.ko.md together")
         self.assertIn("README.ko.md", en)
