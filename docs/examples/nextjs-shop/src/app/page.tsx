@@ -3,6 +3,14 @@ import Link from "next/link";
 import { FunnelStep } from "@/components/FunnelStep";
 import { listProducts } from "@/lib/catalog";
 import { formatPrice } from "@/lib/format";
+import { pageMetadata, site } from "@/lib/site";
+
+export const metadata = pageMetadata({
+  title: `${site.name} — hand-made mugs, notebooks and totes`,
+  description: site.description,
+  path: "/",
+  home: true,
+});
 
 // journeys/purchase.md: product list is "cached" — the same for every visitor, refreshed hourly.
 export default async function Home() {

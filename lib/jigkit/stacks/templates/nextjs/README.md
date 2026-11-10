@@ -14,6 +14,9 @@ Steps the recipe must perform, in order:
 4. `npm pkg set scripts.test="vitest run" scripts.typecheck="next typegen && tsc --noEmit" scripts.e2e="playwright test"`,
    append `test-results/`, `playwright-report/` and `references/captures/` to `.gitignore`.
 5. `git init -b main`, commit, `jk config write-detected --include e2e`, `jk done` must approve.
+6. Fill the `{{…}}` fields (site name and description in `src/lib/site.ts`, privacy policy, terms) from the
+   owner's answers, then `SITE_URL=<address> jk launch` must approve. Unfilled, `launch` rejects exactly
+   the title, description and placeholder findings (verified 2026-11-10); filled, it approves.
 
 Next.js 16 enables Cache Components by default: route segment configs (`export const revalidate`,
 `export const dynamic`) fail the build. Use `'use cache'` + `cacheLife()` for cached data and

@@ -5,8 +5,15 @@ import { Suspense } from "react";
 import { FunnelStep } from "@/components/FunnelStep";
 import { findProduct } from "@/lib/catalog";
 import { formatPrice } from "@/lib/format";
+import { pageMetadata } from "@/lib/site";
 
 type Props = { params: Promise<{ id: string }> };
+
+export async function generateMetadata({ params }: Props) {
+  const product = findProduct((await params).id);
+  if (!product) return { title: "Not found" };
+  return pageMetadata({ title: product.name, description: product.blurb, path: `/products/${product.id}` });
+}
 
 export default function ProductPage({ params }: Props) {
   return (
@@ -28,6 +35,7 @@ async function ProductDetail({ params }: Props) {
   return (
     <>
       <h1 className="text-3xl font-semibold tracking-tight">{product.name}</h1>
+      <p className="mt-4 text-zinc-700">{product.blurb}</p>
       <p className="mt-4 text-xl">{formatPrice(product.priceCents)}</p>
       <p className="mt-2 text-zinc-600">{product.stock > 0 ? `${product.stock} in stock` : "Sold out"}</p>
       {product.stock > 0 && (

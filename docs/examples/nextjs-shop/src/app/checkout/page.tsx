@@ -4,7 +4,10 @@ import { Suspense } from "react";
 import { FunnelStep } from "@/components/FunnelStep";
 import { findProduct } from "@/lib/catalog";
 import { formatPrice } from "@/lib/format";
+import { privateMetadata } from "@/lib/site";
 import { pay } from "./actions";
+
+export const metadata = privateMetadata("Checkout");
 
 type Props = { searchParams: Promise<{ product?: string }> };
 

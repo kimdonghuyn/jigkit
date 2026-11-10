@@ -6,6 +6,7 @@
   weaken [--base REF]            weakened-test findings only
   journey                        check journeys/*.md and show the serving pattern for each data row
   refs [board]                   references picked per journey step; board writes references/board.html
+  launch [--url URL] [--no-history]  launch readiness: SEO, share previews, 404, icon, security headers, legal pages
   log-fix --file F               append a fix record (JSON) to history
   history [--stats] [--last N]
   doctor
@@ -18,7 +19,7 @@ import sys
 import time
 from pathlib import Path
 
-from . import checks, config, detect, doctor, gitutil, history, journey, refs, verdict, weaken
+from . import checks, config, detect, doctor, gitutil, history, journey, launch, refs, verdict, weaken
 
 FIX_CAUSES = {"requirement-missed", "design-missed", "implementation-bug", "data", "deploy-environment",
               "external-service", "misunderstanding", "not-a-bug", "other"}
@@ -218,6 +219,55 @@ def cmd_refs(args):
     return 1 if problems or missing else 0
 
 
+def cmd_launch(args):
+    """Launch readiness of the built site: local production build by default, or a live address with --url."""
+    started = time.monotonic()
+    root = _root(args)
+    cfg = config.load(root) or {}
+    setup_tail = ""
+    if args.url:
+        target, report = args.url, launch.audit(args.url)
+    else:
+        build, start = launch.serve_commands(root, cfg, detect.detect(root)["stacks"])
+        if not start:
+            print("jigkit: no way to start this site found — pass --url <address>, or set "
+                  '"launch": {"build": "…", "start": "… {port}"} in .jigkit/config.json', file=sys.stderr)
+            return 3
+        with launch.serve(root, build, start) as (base, tail):
+            target, setup_tail = base or "(local build)", tail
+            report = launch.audit(base) if base else None
+    findings = report["findings"] if report else []
+    blocks = [f for f in findings if f["severity"] == "block"]
+    if report is None:
+        result, reasons = verdict.REJECTED, [setup_tail.splitlines()[0]]
+    elif not report["reached"]:
+        result, reasons = verdict.UNVERIFIED, ["the site did not answer — nothing was checked"]
+    elif blocks:
+        result, reasons = verdict.REJECTED, [f"{len({f['id'] for f in blocks})} launch requirement(s) missing"]
+    else:
+        result, reasons = verdict.APPROVED, [f"{len(report['pages'])} page(s) and the site-wide requirements checked"]
+    record = {"kind": "launch", "verdict": result, "reasons": reasons, "target": target, "head": gitutil.head(root),
+              "pages": report["pages"] if report else [], "findings": findings,
+              "total_seconds": round(time.monotonic() - started, 3)}
+    if not args.no_history:
+        history.append(root, record)
+    mark = {"approved": "APPROVED ✓", "rejected": "REJECTED ✗", "unverified": "UNVERIFIED ?"}[result]
+    lines = [f"jigkit launch — {mark}   ({len(record['pages'])} page(s) at {target})"]
+    by_id = {}
+    for f in findings:
+        by_id.setdefault((f["severity"], f["id"]), []).append(f)
+    for (severity, fid), group in sorted(by_id.items(), key=lambda x: (x[0][0] != "block", x[0][1])):
+        spots = list(dict.fromkeys(f["where"] + (f" ({f['detail']})" if f["detail"] else "") for f in group))
+        where = ", ".join(spots[:3]) + (f" and {len(spots) - 3} more" if len(spots) > 3 else "")  # --json has all
+        why, fix = launch.EXPLAIN.get(fid, ("", ""))
+        lines += [f"  {'✗' if severity == 'block' else '~'} {fid:<22} {where}", f"      why: {why}", f"      fix: {fix}"]
+    lines += [f"  why: {r}" for r in reasons]
+    if setup_tail:
+        lines += ["  " + l for l in setup_tail.splitlines()]
+    _out(args, {**record, "explain": {fid: launch.EXPLAIN.get(fid) for _, fid in by_id}}, "\n".join(lines))
+    return verdict.EXIT_CODE[result]
+
+
 def cmd_log_fix(args):
     root = _root(args)
     entry = json.loads(Path(args.file).read_text(encoding="utf-8"))
@@ -272,6 +322,9 @@ def main(argv=None):
     p.add_argument("--file")
     p.add_argument("--include", help="optional detected checks to add, e.g. e2e")
     sub.add_parser("journey")
+    p = sub.add_parser("launch")
+    p.add_argument("--url", help="check a live address instead of building and starting the site locally")
+    p.add_argument("--no-history", action="store_true")
     p = sub.add_parser("refs")
     p.add_argument("action", nargs="?", choices=["check", "board"], default="check")
     for name in ("done", "weaken"):
@@ -293,7 +346,7 @@ def main(argv=None):
     globals_ = [a for a in argv if a == "--json"]
     rest = [a for a in argv if a != "--json"]
     args = ap.parse_args(globals_ + rest)
-    handler = {"detect": cmd_detect, "config": cmd_config, "done": cmd_done, "weaken": cmd_weaken, "journey": cmd_journey, "refs": cmd_refs,
+    handler = {"detect": cmd_detect, "config": cmd_config, "done": cmd_done, "weaken": cmd_weaken, "journey": cmd_journey, "refs": cmd_refs, "launch": cmd_launch,
                "log-fix": cmd_log_fix, "history": cmd_history, "doctor": cmd_doctor}[args.cmd]
     try:
         return handler(args)

@@ -9,7 +9,7 @@ git clone https://github.com/kimdonghuyn/jigkit.git
 cd jigkit
 git config user.name kimdonghuyn          # 이 저장소만: 회사 전역 설정과 다르다
 git config user.email say3356@naver.com
-python3 -m unittest discover -s tests     # 80개 통과해야 정상
+python3 -m unittest discover -s tests     # 97개 통과해야 정상
 ```
 
 ## 정해진 것
@@ -55,6 +55,7 @@ python3 -m unittest discover -s tests     # 80개 통과해야 정상
 | FastAPI, Vite 게임, Spring Boot | 아직 시작 전. 버전·옵션 조사만 끝남 | 아래 "조사 결과" |
 | ② 디자인 단계: 저니 → 레퍼런스 고르기 (`/jigkit:design`, `jk refs`, `jk refs board`) | 완료, 테스트 11개. 쇼핑 예제로 보드 생성 확인(아직 사람이 실제로 고른 적은 없음) | `skills/design/`, `lib/jigkit/refs.py` |
 | ② 디자인 단계: 화면 시안 → 플레이그라운드 → 토큰 → 대비 검사 | 조사·시제품만 | `docs/design/` |
+| `/jigkit:launch` 출시 준비 검사 (`jk launch [--url]`) | 완료, 테스트 17개. 쇼핑 예제: 필수 11개 누락 → 승인(공개 페이지 6개). 템플릿: 빈칸 미입력 시 그 항목만 거절, 채우면 launch·done 승인 | `lib/jigkit/launch.py`, `skills/launch/` |
 | ③ 기능별 설계도 | 아직 시작 전 | |
 | 실험 E1 | 파일럿 3회 끝, 나머지는 출시 후보로 실행 | `docs/experiments/E1-live-catch.md`, `bench/e1/`, `docs/results/e1-pilot/` |
 
@@ -62,7 +63,7 @@ python3 -m unittest discover -s tests     # 80개 통과해야 정상
 
 `docs/AUDIT.ko.md` 의 P0 순서를 따른다.
 
-1. `/jigkit:launch` 출시 준비 검사(Next.js): 쇼핑 예제로 빠진 것 → 고친 뒤 승인까지.
+1. ~~`/jigkit:launch`~~ 완료 (2026-11-10). 남은 것: 성능(Core Web Vitals)·접근성 자동 검사(브라우저 필요), sitemap 에서 공개 페이지를 빼서 통과시키는 우회 감지.
 2. 자동 `done` 훅, 정문 `/jigkit`.
 3. 시작 인터뷰(제품 정의서) + 정해진 길의 `jk new` (Next.js + DB + 로그인 + 메일 + 배포 설정). 실패하면 어느 단계인지 보여 주고 종료 코드 3.
 4. 배포 안내, 쉬운 말 모드(`done` 의 약해진 테스트 설명·추천 답), 구조 규칙 코드화.

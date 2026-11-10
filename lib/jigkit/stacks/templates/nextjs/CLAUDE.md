@@ -40,6 +40,17 @@ Run `/jigkit:done`. It checks the journeys, runs lint, typecheck, test, build an
 npm run lint && npm run typecheck && npm test && npm run build && npm run e2e
 ```
 
+## Public pages and launch
+
+- Site name, description and address live in `src/lib/site.ts`. Every public page exports
+  `metadata = pageMetadata({...})` (title, description, canonical address, share preview) and is listed
+  in `src/app/sitemap.ts`. Pages that belong to one visitor (checkout, account, orders) use
+  `privateMetadata()` and are disallowed in `src/app/robots.ts`.
+- Security headers are set in `next.config.ts`. Do not remove them.
+- Before launch and after every deploy, run `/jigkit:launch`. Never hide a public page (noindex,
+  sitemap, robots) to make it pass.
+- `{{…}}` marks text only the owner can provide (legal name, data practices, contact). Ask; never invent it.
+
 ## Configuration
 
 Secrets live in `.env.local` (never committed). When you add the first environment variable, also add it to `.env.example` with a comment and no real value.
