@@ -18,7 +18,8 @@ python3 -m unittest discover -s tests     # 80개 통과해야 정상
   - ① `/jigkit:new`: 스택을 고르면 시작 구조, 테스트, 검사까지 만든다.
   - ② 디자인 단계
   - ③ 기능별 설계도: 로그인, 결제 같은 기능마다 그 스택에 맞는 구조와 테스트.
-- **지원 스택:** Next.js, FastAPI, Vite 웹 게임, Spring Boot. 네 개 모두 실제로 만들어 보고 결과물로 판단한다.
+- **목표 (2026-11-10 재확인):** 개발도 출시도 모르는 사람이 해도 같은 높은 품질로 출시하고 계속 운영되는 제작 틀. 점검 결과는 `docs/AUDIT.ko.md`.
+- **정해진 길 하나 먼저 (2026-11-10):** Next.js 한 길을 출시·운영까지 완성한 뒤 FastAPI·Spring Boot·웹 게임을 더한다(이전 "4개 동시" 결정을 바꿈). 비개발자에게 스택을 묻지 않는다.
 - **`/jigkit:new` 방식:**
   1. 공식 생성기를 쓴다(create-next-app, create-vite, start.spring.io). 공식 생성기가 없는 FastAPI 만 jigkit 템플릿을 쓴다.
   2. 생성 직후 정해진 레시피를 코드로 덧붙인다: 테스트 도구, 진짜 테스트, lint, 타입 검사, CI, 구조 규칙(CLAUDE.md), jigkit 설정.
@@ -59,13 +60,15 @@ python3 -m unittest discover -s tests     # 80개 통과해야 정상
 
 ## 다음 할 일 (순서대로)
 
-1. `lib/jigkit/new.py` + `jk new <stack> <name>` 명령.
-   - 단계: 사전 점검 → 공식 생성기 → 레시피 덧붙이기 → 설치 → git 시작 → `config write-detected` → `done` 으로 승인 확인 → 보고.
-   - 실패하면 어느 단계에서 왜 실패했는지 보여 주고 종료 코드 3.
-2. Next.js 레시피를 위 템플릿으로 코드화하고 다시 생성해서 APPROVED 확인.
-3. Vite 게임, FastAPI, Spring Boot 레시피를 하나씩 만들고 각각 생성해서 APPROVED 확인.
-4. `skills/new/SKILL.md`, README 두 개(영·한) 갱신, 테스트 추가.
-5. ② 디자인 단계의 나머지(레퍼런스로 화면 시안 여러 개 → 사람이 고름 → 플레이그라운드 → 토큰) → ③ 기능별 설계도 → E1 나머지 실행 → 출시 준비.
+`docs/AUDIT.ko.md` 의 P0 순서를 따른다.
+
+1. `/jigkit:launch` 출시 준비 검사(Next.js): 쇼핑 예제로 빠진 것 → 고친 뒤 승인까지.
+2. 자동 `done` 훅, 정문 `/jigkit`.
+3. 시작 인터뷰(제품 정의서) + 정해진 길의 `jk new` (Next.js + DB + 로그인 + 메일 + 배포 설정). 실패하면 어느 단계인지 보여 주고 종료 코드 3.
+4. 배포 안내, 쉬운 말 모드(`done` 의 약해진 테스트 설명·추천 답), 구조 규칙 코드화.
+5. 기존 스킬 수정(setup·fix·doctor·design·설명 문구), README 설치 명령 수정, 로드맵 재작성.
+6. 스킬 eval, E3(같은 품질)·E4(실태 조사) 실험.
+7. P1 운영 → P2 확장(설계도, 다른 스택, 디자인 시안).
 
 ## 조사 결과 (2026-11-09 기준 최신 버전)
 
