@@ -9,7 +9,7 @@ git clone https://github.com/kimdonghuyn/jigkit.git
 cd jigkit
 git config user.name kimdonghuyn          # 이 저장소만: 회사 전역 설정과 다르다
 git config user.email say3356@naver.com
-python3 -m unittest discover -s tests     # 97개 통과해야 정상
+python3 -m unittest discover -s tests     # 100개 통과해야 정상
 ```
 
 ## 정해진 것
@@ -53,8 +53,9 @@ python3 -m unittest discover -s tests     # 97개 통과해야 정상
 | 쇼핑 저니 예제 | 빈 상태에서 **APPROVED**, e2e 3회 반복 통과, 일부러 깨면 journey·e2e 둘 다 거절 | `docs/examples/nextjs-shop/` |
 | `jk new` 코드와 `/jigkit:new` 스킬 | **아직 없음.** 다음 작업 | |
 | FastAPI, Vite 게임, Spring Boot | 아직 시작 전. 버전·옵션 조사만 끝남 | 아래 "조사 결과" |
-| ② 디자인 단계: 저니 → 레퍼런스 고르기 (`/jigkit:design`, `jk refs`, `jk refs board`) | 완료, 테스트 11개. 쇼핑 예제로 보드 생성 확인(아직 사람이 실제로 고른 적은 없음) | `skills/design/`, `lib/jigkit/refs.py` |
-| ② 디자인 단계: 화면 시안 → 플레이그라운드 → 토큰 → 대비 검사 | 조사·시제품만 | `docs/design/` |
+| ② 디자인 단계: 저니 → 레퍼런스 후보 모으기 → 번호로 고르기 (`/jigkit:design`, `jk refs`, `jk refs board`, `references/candidates/*.json`) | 완료, 테스트 14개. 쇼핑 예제에서 **실제로 사용자가 고름**(Land-book 후보 12개 → 8번 Dilling) | `skills/design/`, `lib/jigkit/refs.py` |
+| ② 디자인 단계: 시안 → 고르기 → 적용 | 쇼핑 예제에서 손으로 한 번 함(시안 4개 → D1 → 화면 4개 적용, done·launch 승인). **아직 코드·스킬 단계로는 없음** | `docs/examples/nextjs-shop/design/drafts.html` |
+| ② 디자인 단계: 플레이그라운드 → 토큰 → 화면 품질 검사(대비·모바일·깨진 이미지) | 조사·시제품만 | `docs/design/` |
 | `/jigkit:launch` 출시 준비 검사 (`jk launch [--url]`) | 완료, 테스트 17개. 쇼핑 예제: 필수 11개 누락 → 승인(공개 페이지 6개). 템플릿: 빈칸 미입력 시 그 항목만 거절, 채우면 launch·done 승인 | `lib/jigkit/launch.py`, `skills/launch/` |
 | ③ 기능별 설계도 | 아직 시작 전 | |
 | 실험 E1 | 파일럿 3회 끝, 나머지는 출시 후보로 실행 | `docs/experiments/E1-live-catch.md`, `bench/e1/`, `docs/results/e1-pilot/` |
@@ -63,6 +64,13 @@ python3 -m unittest discover -s tests     # 97개 통과해야 정상
 
 `docs/AUDIT.ko.md` 의 P0 순서를 따른다.
 
+0. **바로 다음 (2026-11-10 저녁 기준):**
+   - 쇼핑 예제 디자인(D1)을 Next.js 상점형 시작 구조의 디자인 기본값(지그)으로 넣을지 정하기 — 사용자가 "일단 좋아"까지 말함.
+   - 상세·결제·주문 완료 단계는 8번의 분위기만 이어받아 구성함. 이 단계들의 레퍼런스는 아직 안 고름(같은 방식으로 후보 모아 보여 주기).
+   - 디자인 관문을 코드로: 고른 디자인 기록(`references/*.md`의 주 레퍼런스)이 없으면 `launch` 가 승인하지 않게.
+   - `launch` 의 "APPROVED" 범위를 정직하게 표시(검색·공유·법적 항목만, 화면 품질은 안 봄).
+   - 화면 품질 검사(브라우저): 대비, 휴대폰 가로 넘침, 작은 글자·버튼, 깨진 이미지.
+   - 쇼핑 예제는 지어낸 상점임을 계속 표시. 실제 아이디어로 시작 인터뷰 시험은 사용자와 함께.
 1. ~~`/jigkit:launch`~~ 완료 (2026-11-10). 남은 것: 성능(Core Web Vitals)·접근성 자동 검사(브라우저 필요), sitemap 에서 공개 페이지를 빼서 통과시키는 우회 감지.
 2. 자동 `done` 훅, 정문 `/jigkit`.
 3. 시작 인터뷰(제품 정의서) + 정해진 길의 `jk new` (Next.js + DB + 로그인 + 메일 + 배포 설정). 실패하면 어느 단계인지 보여 주고 종료 코드 3.
@@ -93,6 +101,16 @@ python3 -m unittest discover -s tests     # 97개 통과해야 정상
   - 코드를 쓰기 전에 앱의 `node_modules/next/dist/docs/` 를 읽는다(AGENTS.md 지시).
 
 ## 오늘 배운 것
+
+- **2026-11-10 (사용자 지적에서 나온 것):**
+  - 검사를 다 통과해도 화면은 구릴 수 있다. `launch` 는 검색엔진이 읽는 것만 본다.
+  - 디자인 레퍼런스는 Claude 가 **실제 사이트 후보를 썸네일로 모아 오고** 사람이 번호로 고른다. 사이트 이름만 주거나 참고 없이 만들지 않는다. 무료 갤러리만(사용자는 Mobbin 구독 안 함, Mobbin 무료는 일부만·검색 불가, Mobbin MCP 는 유료).
+  - curl 의 403 은 봇 차단이지 죽은 사이트가 아니다. 브라우저 방식으로 확인한다(Land-book·Lapa Ninja 를 그래서 잘못 뺐었다).
+  - 레퍼런스 두 개를 고르면 **분위기는 하나**가 정하고 나머지는 부분만 빌린다. 반씩 섞은 시안은 사용자가 거부했다.
+  - 예제 내용(상점 이름·상품·정책)을 지어냈으면 지어냈다고 분명히 말하고 화면에도 표시한다.
+  - Windows 에서 백그라운드 `npx next start` 를 멈춰도 node 가 남는다. 포트로 찾아 `taskkill /T /F` 로 끈다(`launch` 는 이미 그렇게 함).
+  - Next.js 16: 외부 이미지는 `images.remotePatterns` 와 `images.qualities`(필수), 첫 화면 이미지는 `priority` 대신 `preload`. create-next-app 의 globals.css 가 본문 글꼴을 Arial 로 덮어쓴다.
+  - 메타데이터의 `openGraph` 는 얕게 병합된다. 페이지가 정하면 상위의 공유 이미지가 사라지므로 `pageMetadata()` 가 이미지를 직접 넣는다.
 
 - **브라우저 미리보기 탭이 화면에 안 보이면 애니메이션과 CSS 전환이 멈춘다.**
   - 애니메이션 진행은 `.finished` 를 기다리지 말고 시간(setTimeout) 기준으로 한다.
