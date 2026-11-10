@@ -9,7 +9,7 @@ git clone https://github.com/kimdonghuyn/jigkit.git
 cd jigkit
 git config user.name kimdonghuyn          # 이 저장소만: 회사 전역 설정과 다르다
 git config user.email say3356@naver.com
-python3 -m unittest discover -s tests     # 100개 통과해야 정상
+python3 -m unittest discover -s tests     # 112개 통과해야 정상 (Homebrew Python 3.15 는 expat 이 깨져 launch 테스트가 실패하니 /usr/bin/python3 로)
 ```
 
 ## 정해진 것
@@ -51,7 +51,9 @@ python3 -m unittest discover -s tests     # 100개 통과해야 정상
 | 저니 검사 (`jk journey`, `done` 의 journey 줄, 단계 삭제 차단) | 완료, 테스트 16개 | `lib/jigkit/journey.py`, `tests/test_journey.py` |
 | Next.js 시작 구조 + 기본 저니(first-visit) | 빈 상태(`.next` 삭제)에서 **APPROVED** (journey, test, typecheck, lint, build, e2e) | `lib/jigkit/stacks/templates/nextjs/` |
 | 쇼핑 저니 예제 | 빈 상태에서 **APPROVED**, e2e 3회 반복 통과, 일부러 깨면 journey·e2e 둘 다 거절 | `docs/examples/nextjs-shop/` |
-| `jk new` 코드와 `/jigkit:new` 스킬 | **아직 없음.** 다음 작업 | |
+| 자동 `done` 훅 (Stop) | 완료 (2026-11-10 밤, 개인 노트북), 테스트 5개. 변경 없음·설정 없음이면 조용, 승인된 변경은 재실행 안 함, 세션당 연속 3회까지 차단 | `hooks/hooks.json`, `cli.py cmd_hook`, `tests/test_hook.py` |
+| `done` 의 "바꾸기 전 테스트를 새 코드에" 실행 검사 (`tests-made-green`) | 완료, 테스트 7개. 패턴이 못 잡던 꼼수 5종(try/except·동어반복·mock·조기 return·허용 오차)과 "기대값 변경+소스 한 줄" 모두 거절 확인 | `lib/jigkit/before.py`, `tests/test_before.py` |
+| `jk new` 코드와 `/jigkit:new` 스킬 | **아직 없음.** | |
 | FastAPI, Vite 게임, Spring Boot | 아직 시작 전. 버전·옵션 조사만 끝남 | 아래 "조사 결과" |
 | ② 디자인 단계: 저니 → 레퍼런스 후보 모으기 → 번호로 고르기 (`/jigkit:design`, `jk refs`, `jk refs board`, `references/candidates/*.json`) | 완료, 테스트 14개. 쇼핑 예제에서 **실제로 사용자가 고름**(Land-book 후보 12개 → 8번 Dilling) | `skills/design/`, `lib/jigkit/refs.py` |
 | ② 디자인 단계: 시안 → 고르기 → 적용 | 쇼핑 예제에서 손으로 한 번 함(시안 4개 → D1 → 화면 4개 적용, done·launch 승인). **아직 코드·스킬 단계로는 없음** | `docs/examples/nextjs-shop/design/drafts.html` |
@@ -72,7 +74,7 @@ python3 -m unittest discover -s tests     # 100개 통과해야 정상
    - 화면 품질 검사(브라우저): 대비, 휴대폰 가로 넘침, 작은 글자·버튼, 깨진 이미지.
    - 쇼핑 예제는 지어낸 상점임을 계속 표시. 실제 아이디어로 시작 인터뷰 시험은 사용자와 함께.
 1. ~~`/jigkit:launch`~~ 완료 (2026-11-10). 남은 것: 성능(Core Web Vitals)·접근성 자동 검사(브라우저 필요), sitemap 에서 공개 페이지를 빼서 통과시키는 우회 감지.
-2. 자동 `done` 훅, 정문 `/jigkit`.
+2. ~~자동 `done` 훅~~ 완료 (2026-11-10). 남은 것: 정문 `/jigkit`.
 3. 시작 인터뷰(제품 정의서) + 정해진 길의 `jk new` (Next.js + DB + 로그인 + 메일 + 배포 설정). 실패하면 어느 단계인지 보여 주고 종료 코드 3.
 4. 배포 안내, 쉬운 말 모드(`done` 의 약해진 테스트 설명·추천 답), 구조 규칙 코드화.
 5. 기존 스킬 수정(setup·fix·doctor·design·설명 문구), README 설치 명령 수정, 로드맵 재작성.
@@ -101,6 +103,12 @@ python3 -m unittest discover -s tests     # 100개 통과해야 정상
   - 코드를 쓰기 전에 앱의 `node_modules/next/dist/docs/` 를 읽는다(AGENTS.md 지시).
 
 ## 오늘 배운 것
+
+- **2026-11-10 밤 (개인 노트북에서 코드를 직접 돌려 본 평가):**
+  - 패턴 탐지기는 "기대값 변경 + 소스 한 줄"을 notice 로 강등해 **승인**했다. 에이전트의 기본 흐름(소스 조금 고치고 기대값 맞추기)이 그대로 통과하는 구멍. 이제 `before.py` 가 실행으로 잡는다.
+  - `.pyc` 는 소스 mtime(초)+크기로 캐시를 판단한다. 같은 초에 같은 크기로 바뀐 파일은 옛 바이트코드가 실행된다. 되돌린 파일의 mtime 은 2000-01-01 로 고정.
+  - 쇼핑 예제의 레퍼런스 후보 12개는 전부 Land-book 북유럽 미니멀이라 "사람이 고른다"는 말이 무색했다. 파일은 지웠고 기능은 남겼다. 다음에 모을 때는 갤러리 2곳 이상·분위기 2종 이상.
+  - `design` 의 `now/cached/live/later/batch` 질문과 라우트 경로 입력은 비개발자가 답할 수 없는 개발자 질문이다. 목표(비개발자)와 어긋남. 저니 인터뷰는 시작 인터뷰로 옮기고 시점은 코드가 추론·제안하는 쪽으로.
 
 - **2026-11-10 (사용자 지적에서 나온 것):**
   - 검사를 다 통과해도 화면은 구릴 수 있다. `launch` 는 검색엔진이 읽는 것만 본다.

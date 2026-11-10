@@ -38,8 +38,9 @@ Without `SITE_URL`, `launch` rejects: every canonical, share and sitemap link wo
 The first version passed every check and still looked bare: the checks read what search engines see,
 not what people see. The design step was then run as jigkit now does it:
 
-1. **Candidates** — 12 live shops gathered from Land-book's e-commerce category
-   (`references/candidates/purchase.json`), shown as a numbered board.
+1. **Candidates** — 12 live shops gathered from Land-book's e-commerce category, shown as a numbered
+   board. (The candidate file is not kept in the example: all twelve came from one gallery and one
+   taste, which is a narrower choice than the design step should offer.)
 2. **Pick** — the owner picked 8 (Dilling) and 9 (Coutumes), then, after seeing blended drafts,
    chose one look: "8번쪽이엿어" (`references/purchase.md`). Lesson now in the design skill: one
    reference sets the look; others lend parts. Blending two opposite looks belongs to neither.
