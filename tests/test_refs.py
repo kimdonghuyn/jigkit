@@ -110,6 +110,44 @@ class Refs(unittest.TestCase):
         self.assertIn("https://mobbin.com", html)
         self.assertIn("checkout", html)
 
+    CANDIDATES = [
+        {"n": 1, "name": "Shop A", "source": "Land-book", "page": "https://land-book.com/websites/1-shop-a",
+         "image": "https://cdn.land-book.com/a.webp", "note": "big product photos"},
+        {"n": 2, "name": "Shop C", "source": "Lapa Ninja", "page": "https://www.lapa.ninja/post/shop-c",
+         "image": "https://cdn.lapa.ninja/c.webp", "note": "calm grid"},
+    ]
+
+    def with_candidates(self, candidates=None, refs=None, name="purchase"):
+        d = project(self, refs=refs)
+        write(d, {f"references/candidates/{name}.json": json.dumps(candidates or self.CANDIDATES)})
+        return d
+
+    def test_candidates_are_shown_numbered_and_picked_ones_marked(self):
+        picked = REFS.replace("https://mobbin.com/screens/aaa", "https://land-book.com/websites/1-shop-a")
+        d = self.with_candidates(refs=picked)
+        code, out = jk(d, "refs", "board")
+        html = (d / "references" / "board.html").read_text(encoding="utf-8")
+        self.assertIn("https://cdn.land-book.com/a.webp", html)
+        self.assertIn("https://www.lapa.ninja/post/shop-c", html)
+        self.assertRegex(html, r'class="cand picked"[^>]*>.*?Shop A', )
+        self.assertNotRegex(html, r'class="cand picked"[^>]*>.*?Shop C')
+
+    def test_refs_says_candidates_are_waiting(self):
+        d = self.with_candidates(refs=None)
+        code, out = jk(d, "refs")
+        self.assertEqual(code, 1, out)
+        self.assertIn("2 candidate(s)", out)
+
+    def test_bad_candidates_are_reported(self):
+        bad = [dict(self.CANDIDATES[0], page="javascript:alert(1)"), dict(self.CANDIDATES[1], n=1)]
+        d = self.with_candidates(bad)
+        code, out = jk(d, "refs")
+        self.assertIn("page", out)
+        self.assertIn("number 1", out)
+        d = self.with_candidates(name="signup")
+        code, out = jk(d, "refs")
+        self.assertIn("signup", out)
+
     def test_no_journeys(self):
         d = repo(self)
         code, out = jk(d, "refs")

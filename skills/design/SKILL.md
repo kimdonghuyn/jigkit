@@ -28,9 +28,10 @@ Write `journeys/<id>.md` with their answers (format: `${CLAUDE_PLUGIN_ROOT}/lib/
 
 ## 2. References
 
-1. Run `$JK refs board` and give the person the path of `references/board.html` to open. For every step with a screen it shows what to search for and where (flow libraries such as Mobbin, Page Flows, Refero; mood sites such as Savee, Cosmos).
-2. The person browses and sends links. For each link ask, if they did not say: **which product is this screen from**, **what exactly do you take** (layout, order of fields, what stays visible, tone of the copy) and **what do you avoid**.
-3. Write their answers into `references/<journey id>.md`:
+1. **Gather candidates yourself — do not hand the person a list of site names.** With a browser, open free galleries that need no login (the WEBSITES group in `${CLAUDE_PLUGIN_ROOT}/lib/jigkit/refs.py`, e.g. Land-book's category pages such as `/design/ecommerce`, Lapa Ninja, ecomm.design; APP SCREENS for app-like steps) and collect 8–12 real, live products that fit what is being built. Read the thumbnail address and the gallery page from the page; never download images, never log in with anyone's account, never use paid content. A plain script request answered 403 means bot protection, not a dead site — check in the browser.
+2. Write them to `references/candidates/<journey id>.json`: `[{"n": 1, "name": "<product>", "source": "<gallery>", "page": "<gallery page>", "image": "<thumbnail address>", "note": "<what kind of shop, in a few words>"}, …]`. Run `$JK refs board` and show `references/board.html` (numbered thumbnails).
+3. The person picks **2–4 by number** and says in one line what they like about each. If they also send links of their own (for example from their own Mobbin free account), add those. For each pick ask, if they did not say: **what exactly do you take** (layout, photography, type, order of sections, tone) and **what do you avoid**.
+4. Write their answers into `references/<journey id>.md` (the `link` of a picked candidate is its `page`, so the board marks it ✓ picked):
 
    ```
    | step | from | link | take | avoid | capture |
@@ -39,11 +40,11 @@ Write `journeys/<id>.md` with their answers (format: `${CLAUDE_PLUGIN_ROOT}/lib/
    ```
 
    `capture` is optional: a screenshot file the person saved under `references/captures/`.
-4. Run `$JK refs` and `$JK refs board` again. Repeat until `$JK refs` exits 0.
+5. Run `$JK refs` and `$JK refs board` again. Repeat until `$JK refs` exits 0.
 
 Rules:
 
-- **Never pick a reference yourself and never write a link the person did not send.** If they ask you to find one, tell them what to search for and where (from `$JK refs`). They choose.
+- **You gather, the person picks.** Never write a pick the person did not make, and never add a link to `references/<journey>.md` that is neither their pick nor a link they sent.
 - A step designed without any reference gets a row with `-` as link and `none: <their reason>` in take.
 - A journey must take from at least two different products. If every pick comes from one app, say that the result would be a copy and ask for a second source for some steps.
 - Screenshots of other products stay out of git: make sure `references/captures/` is in `.gitignore`. Links and the person's words are committed.

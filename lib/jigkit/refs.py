@@ -18,6 +18,7 @@ jigkit stores links and the person's words only. Screenshots of other products s
 person's machine (`references/captures/`, git-ignored): they belong to their owners.
 """
 import html
+import json
 import re
 from pathlib import Path
 from urllib.parse import urlparse
@@ -27,19 +28,35 @@ from . import journey
 FOLDER = "references"
 BOARD = "board.html"
 MIN_PRODUCTS = 2
-# Where to look. Checked reachable on 2026-11-10. jigkit never downloads from them.
-FLOW_SOURCES = [
-    ("Mobbin", "https://mobbin.com", "screens and flows of real iOS, Android and web apps"),
-    ("Page Flows", "https://pageflows.com", "recorded user flows, step by step"),
+# Where to look. Each answered a browser request on 2026-11-10 (a plain script request gets 403 from
+# several of them — that is bot protection, not a dead site). jigkit never downloads from them.
+# Free access varies: Mobbin's free plan shows a limited set without search; the others list freely.
+FLOW_SOURCES = [  # screens of real apps and web apps, per step
+    ("Mobbin", "https://mobbin.com", "real iOS, Android and web app screens (free plan: limited, no search)"),
     ("Refero", "https://refero.design", "web app screens and flows, searchable"),
+    ("Page Flows", "https://pageflows.com", "recorded user flows, step by step"),
     ("Nicely Done", "https://nicelydone.club", "web app screens and flows"),
+    ("Pttrns", "https://www.pttrns.com", "mobile app screens by pattern"),
 ]
-LOOK_SOURCES = [
+SITE_SOURCES = [  # whole websites: landing pages, shops, portfolios
+    ("Land-book", "https://land-book.com", "website gallery with categories (e.g. /design/ecommerce)"),
+    ("Lapa Ninja", "https://www.lapa.ninja", "7,000+ landing pages by category"),
+    ("ecomm.design", "https://ecomm.design", "online shop designs, filterable by category and platform"),
+    ("One Page Love", "https://onepagelove.com", "one-page sites"),
+    ("SaaS Landing Page", "https://saaslandingpage.com", "software product landing pages"),
+    ("Httpster", "https://httpster.net", "curated websites"),
+    ("Minimal Gallery", "https://minimal.gallery", "minimal websites"),
+    ("Awwwards", "https://www.awwwards.com", "award-winning sites, judged by a jury"),
+]
+LOOK_SOURCES = [  # mood: colour, type, photography
     ("Savee", "https://savee.com", "visual mood boards"),
     ("Cosmos", "https://www.cosmos.so", "visual mood boards"),
     ("Designspiration", "https://www.designspiration.com", "type, colour and layout"),
-    ("Awwwards", "https://www.awwwards.com", "award-winning sites"),
+    ("Typewolf", "https://www.typewolf.com", "typefaces in use on real sites"),
+    ("Fonts In Use", "https://fontsinuse.com", "typography archive"),
+    ("Color Hunt", "https://colorhunt.co", "colour palettes"),
 ]
+STEP_SOURCES = FLOW_SOURCES + SITE_SOURCES[:3]  # offered on each step card
 # Step words → what to type into a flow library's search. First match wins; otherwise the step's own words.
 PHRASES = [
     (r"onboard|welcome|intro|first-visit|landing", ["onboarding", "welcome screen"]),
@@ -120,7 +137,45 @@ def collect(root):
             only = next((r["from"] for r in real if r["from"]), "one product")
             problems.append(f"{where}: every reference is from {only} — take from at least {MIN_PRODUCTS} "
                             f"different products so the result is yours, not a copy")
-    return journeys, refs, problems, missing
+    _, candidate_problems = load_candidates(root, known)
+    return journeys, refs, problems + candidate_problems, missing
+
+
+CANDIDATES = "candidates"
+
+
+def load_candidates(root, known=None):
+    """Candidates Claude gathered for a person to pick from: references/candidates/<journey>.json.
+
+    Each entry: {"n": number shown on the board, "name": product, "source": gallery, "page": link to it,
+    "image": thumbnail address, "note": one line}. Thumbnails are shown from where they are hosted,
+    never downloaded. Returns ({journey id: [entries]}, problems)."""
+    folder = Path(root) / FOLDER / CANDIDATES
+    out, problems = {}, []
+    if not folder.is_dir():
+        return out, problems
+    for p in sorted(folder.glob("*.json")):
+        where = f"{FOLDER}/{CANDIDATES}/{p.name}"
+        try:
+            items = json.loads(p.read_text(encoding="utf-8"))
+        except ValueError as e:
+            problems.append(f"{where}: not valid JSON ({e})")
+            continue
+        if known is not None and p.stem not in known:
+            problems.append(f"{where}: there is no journey '{p.stem}'")
+        seen = set()
+        for c in items if isinstance(items, list) else []:
+            n = c.get("n")
+            if n in seen:
+                problems.append(f"{where}: number {n} is used twice")
+            seen.add(n)
+            for key in ("page", "image"):
+                if not _web(c.get(key, "")):
+                    problems.append(f"{where}: candidate {n} — {key} must be a web address (http/https)")
+            if not c.get("name"):
+                problems.append(f"{where}: candidate {n} — name the product")
+        out[p.stem] = items if isinstance(items, list) else []
+    return out, problems
 
 
 # ---------------------------------------------------------------- board
@@ -152,6 +207,11 @@ code{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--chip
 .empty{border:1px dashed var(--line);border-radius:10px;padding:12px;font-size:14px}
 .empty strong{display:block;margin-bottom:6px}
 .scratch{font-size:14px;color:var(--muted)}
+.cands{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin:12px 0 8px}
+.cand{display:block;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;color:var(--ink);text-decoration:none}
+.cand img{display:block;width:100%;height:240px;object-fit:cover;object-position:top}
+.cand .cap{display:block;padding:8px 10px;font-size:13px}.cand .src{color:var(--muted)}
+.cand.picked{outline:3px solid var(--accent)}.cand.picked .cap::before{content:"✓ picked  ";color:var(--accent);font-weight:600}
 """
 
 
@@ -168,21 +228,37 @@ def _link(url, label, cls="chip"):
 def board(root):
     root = Path(root)
     journeys, refs, problems, missing = collect(root)
+    candidates, _ = load_candidates(root)
     out = ["<!doctype html><html lang=en><head><meta charset=utf-8>",
            '<meta name=viewport content="width=device-width,initial-scale=1">',
            f"<title>References board</title><style>{CSS}</style></head><body><main>",
            "<h1>References</h1>",
            "<p class=sub>Pick real screens for each step. Write what you take and what you avoid. "
            f"Take from at least {MIN_PRODUCTS} different products.</p>",
-           "<div class=chips><span class=n>FLOWS</span>"
+           "<div class=chips><span class=n>APP SCREENS</span>"
            + "".join(_link(u, n) for n, u, _ in FLOW_SOURCES) + "</div>",
-           "<div class=chips><span class=n>MOOD</span>"
+           "<div class=chips><span class=n>WEBSITES</span>"
+           + "".join(_link(u, n) for n, u, _ in SITE_SOURCES) + "</div>",
+           "<div class=chips><span class=n>MOOD &amp; TYPE</span>"
            + "".join(_link(u, n) for n, u, _ in LOOK_SOURCES) + "</div>"]
     if problems:
         out.append("<ul class=problems>" + "".join(f"<li>{_e(p)}</li>" for p in problems) + "</ul>")
     todo = {(m["journey"], m["step"]): m for m in missing}
     for j in journeys:
         out.append(f"<h2>{_e(j['title'])}</h2><p class=sub><code>{_e(journey.FOLDER)}/{_e(j['id'])}.md</code></p>")
+        cands = candidates.get(j["id"], [])
+        if cands:
+            picked = {r["link"] for r in refs.get(j["id"], [])}
+            out.append("<p class=sub>Candidates — pick by number and say in one line what you like about each.</p>"
+                       "<div class=cands>")
+            for c in cands:
+                cls = "cand picked" if c.get("page") in picked else "cand"
+                img = f'<img src="{_e(c["image"])}" alt="{_e(c.get("name"))}" loading=lazy>' if _web(c.get("image", "")) else ""
+                out.append(f'<a class="{cls}" href="{_e(c["page"]) if _web(c.get("page", "")) else "#"}" '
+                           f'target="_blank" rel="noopener noreferrer">{img}<span class=cap><span class=n>'
+                           f'{_e(str(c.get("n", "")))}</span> <b>{_e(c.get("name"))}</b> <span class=src>'
+                           f'{_e(c.get("source"))}</span><br>{_e(c.get("note"))}</span></a>')
+            out.append("</div>")
         out.append("<div class=flow>")
         for i, s in enumerate((s for s in j["steps"] if s["screen"] and s["screen"] != "-"), 1):
             out.append(f"<section class=step><header><span class=n>{i:02d}</span><span class=id>{_e(s['id'])}</span>"
@@ -200,7 +276,7 @@ def board(root):
             m = todo.get((j["id"], s["id"]))
             if m:
                 out.append("<div class=empty><strong>Look for: " + " · ".join(f"“{_e(p)}”" for p in m["look_for"])
-                           + "</strong><div class=chips>" + "".join(_link(u, n) for n, u, _ in FLOW_SOURCES)
+                           + "</strong><div class=chips>" + "".join(_link(u, n) for n, u, _ in STEP_SOURCES)
                            + "</div></div>")
             out.append("</section>")
         out.append("</div>")

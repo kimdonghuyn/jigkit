@@ -198,16 +198,20 @@ def cmd_refs(args):
         _out(args, {"written": str(p)}, f"written: {p.relative_to(root).as_posix()} — open it in a browser")
         return 0
     journeys, picked, problems, missing = refs.collect(root)
+    candidates, _ = refs.load_candidates(root)
     lines = []
     for j in journeys:
         rows = picked.get(j["id"], [])
         lines.append(f"{j['id']} — {j['title']}")
+        if candidates.get(j["id"]):
+            lines.append(f"  {len(candidates[j['id']])} candidate(s) gathered — open the board "
+                         f"(`jk refs board`) and pick by number")
         for s in (s for s in j["steps"] if s["screen"] and s["screen"] != "-"):
             mine = [r for r in rows if r["step"] == s["id"]]
             if not mine:
                 look = ", ".join(f'"{p}"' for p in refs.phrases(s))
                 lines.append(f"  · {s['id']:<14} needs a reference — search {look} on "
-                             + ", ".join(u.split("//")[1] for _, u, _ in refs.FLOW_SOURCES))
+                             + ", ".join(u.split("//")[1] for _, u, _ in refs.STEP_SOURCES))
             for r in mine:
                 lines.append(f"  ✓ {s['id']:<14} {r['take']}" if r["link"] == "-"
                              else f"  ✓ {s['id']:<14} {r['from']}: {r['take']}")
