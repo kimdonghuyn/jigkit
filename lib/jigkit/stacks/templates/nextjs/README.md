@@ -12,7 +12,7 @@ Steps the recipe must perform, in order:
    Then `npm install --save-dev --save-exact @playwright/test@1.65.0` and `npx playwright install chromium`.
 3. Copy the files in this folder.
 4. `npm pkg set scripts.test="vitest run" scripts.typecheck="next typegen && tsc --noEmit" scripts.e2e="playwright test"`,
-   append `test-results/` and `playwright-report/` to `.gitignore`.
+   append `test-results/`, `playwright-report/` and `references/captures/` to `.gitignore`.
 5. `git init -b main`, commit, `jk config write-detected --include e2e`, `jk done` must approve.
 
 Next.js 16 enables Cache Components by default: route segment configs (`export const revalidate`,

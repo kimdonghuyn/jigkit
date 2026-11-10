@@ -5,6 +5,7 @@
   done [--base REF] [--only a,b] [--accept-test-changes REASON] [--claimed-done] [--no-history]
   weaken [--base REF]            weakened-test findings only
   journey                        check journeys/*.md and show the serving pattern for each data row
+  refs [board]                   references picked per journey step; board writes references/board.html
   log-fix --file F               append a fix record (JSON) to history
   history [--stats] [--last N]
   doctor
@@ -17,7 +18,7 @@ import sys
 import time
 from pathlib import Path
 
-from . import checks, config, detect, doctor, gitutil, history, journey, verdict, weaken
+from . import checks, config, detect, doctor, gitutil, history, journey, refs, verdict, weaken
 
 FIX_CAUSES = {"requirement-missed", "design-missed", "implementation-bug", "data", "deploy-environment",
               "external-service", "misunderstanding", "not-a-bug", "other"}
@@ -189,6 +190,34 @@ def cmd_journey(args):
     return 1 if problems else 0
 
 
+def cmd_refs(args):
+    root = _root(args)
+    if args.action == "board":
+        p = refs.write_board(root)
+        _out(args, {"written": str(p)}, f"written: {p.relative_to(root).as_posix()} — open it in a browser")
+        return 0
+    journeys, picked, problems, missing = refs.collect(root)
+    lines = []
+    for j in journeys:
+        rows = picked.get(j["id"], [])
+        lines.append(f"{j['id']} — {j['title']}")
+        for s in (s for s in j["steps"] if s["screen"] and s["screen"] != "-"):
+            mine = [r for r in rows if r["step"] == s["id"]]
+            if not mine:
+                look = ", ".join(f'"{p}"' for p in refs.phrases(s))
+                lines.append(f"  · {s['id']:<14} needs a reference — search {look} on "
+                             + ", ".join(u.split("//")[1] for _, u, _ in refs.FLOW_SOURCES))
+            for r in mine:
+                lines.append(f"  ✓ {s['id']:<14} {r['take']}" if r["link"] == "-"
+                             else f"  ✓ {s['id']:<14} {r['from']}: {r['take']}")
+    lines += [f"  ✗ {p}" for p in problems]
+    if journeys and not problems and not missing:
+        lines.append("  ✓ every screen has references from at least 2 products — next: draft screens")
+    _out(args, {"journeys": [j["id"] for j in journeys], "references": picked, "problems": problems,
+                "missing": missing}, "\n".join(lines))
+    return 1 if problems or missing else 0
+
+
 def cmd_log_fix(args):
     root = _root(args)
     entry = json.loads(Path(args.file).read_text(encoding="utf-8"))
@@ -243,6 +272,8 @@ def main(argv=None):
     p.add_argument("--file")
     p.add_argument("--include", help="optional detected checks to add, e.g. e2e")
     sub.add_parser("journey")
+    p = sub.add_parser("refs")
+    p.add_argument("action", nargs="?", choices=["check", "board"], default="check")
     for name in ("done", "weaken"):
         p = sub.add_parser(name)
         p.add_argument("--base")
@@ -262,7 +293,7 @@ def main(argv=None):
     globals_ = [a for a in argv if a == "--json"]
     rest = [a for a in argv if a != "--json"]
     args = ap.parse_args(globals_ + rest)
-    handler = {"detect": cmd_detect, "config": cmd_config, "done": cmd_done, "weaken": cmd_weaken, "journey": cmd_journey,
+    handler = {"detect": cmd_detect, "config": cmd_config, "done": cmd_done, "weaken": cmd_weaken, "journey": cmd_journey, "refs": cmd_refs,
                "log-fix": cmd_log_fix, "history": cmd_history, "doctor": cmd_doctor}[args.cmd]
     try:
         return handler(args)

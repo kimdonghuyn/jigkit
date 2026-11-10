@@ -142,7 +142,9 @@ def load(root):
 def _tracked(root):
     r = subprocess.run(["git", "ls-files", "-co", "--exclude-standard"], cwd=str(root), capture_output=True,
                        text=True, encoding="utf-8", errors="replace")
-    return [l for l in r.stdout.splitlines() if l and Path(l).suffix.lower() in SOURCE_EXT]
+    skip = (f"{FOLDER}/", "references/")  # the journeys themselves and the references board are not app code
+    return [l for l in r.stdout.splitlines()
+            if l and Path(l).suffix.lower() in SOURCE_EXT and not l.startswith(skip)]
 
 
 def _routes(root, files):

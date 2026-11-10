@@ -9,7 +9,7 @@ git clone https://github.com/kimdonghuyn/jigkit.git
 cd jigkit
 git config user.name kimdonghuyn          # 이 저장소만: 회사 전역 설정과 다르다
 git config user.email say3356@naver.com
-python3 -m unittest discover -s tests     # 69개 통과해야 정상
+python3 -m unittest discover -s tests     # 80개 통과해야 정상
 ```
 
 ## 정해진 것
@@ -52,7 +52,9 @@ python3 -m unittest discover -s tests     # 69개 통과해야 정상
 | 쇼핑 저니 예제 | 빈 상태에서 **APPROVED**, e2e 3회 반복 통과, 일부러 깨면 journey·e2e 둘 다 거절 | `docs/examples/nextjs-shop/` |
 | `jk new` 코드와 `/jigkit:new` 스킬 | **아직 없음.** 다음 작업 | |
 | FastAPI, Vite 게임, Spring Boot | 아직 시작 전. 버전·옵션 조사만 끝남 | 아래 "조사 결과" |
-| 디자인 단계(②), 기능별 설계도(③) | 조사·시제품만 | `docs/design/` |
+| ② 디자인 단계: 저니 → 레퍼런스 고르기 (`/jigkit:design`, `jk refs`, `jk refs board`) | 완료, 테스트 11개. 쇼핑 예제로 보드 생성 확인(아직 사람이 실제로 고른 적은 없음) | `skills/design/`, `lib/jigkit/refs.py` |
+| ② 디자인 단계: 화면 시안 → 플레이그라운드 → 토큰 → 대비 검사 | 조사·시제품만 | `docs/design/` |
+| ③ 기능별 설계도 | 아직 시작 전 | |
 | 실험 E1 | 파일럿 3회 끝, 나머지는 출시 후보로 실행 | `docs/experiments/E1-live-catch.md`, `bench/e1/`, `docs/results/e1-pilot/` |
 
 ## 다음 할 일 (순서대로)
@@ -63,7 +65,7 @@ python3 -m unittest discover -s tests     # 69개 통과해야 정상
 2. Next.js 레시피를 위 템플릿으로 코드화하고 다시 생성해서 APPROVED 확인.
 3. Vite 게임, FastAPI, Spring Boot 레시피를 하나씩 만들고 각각 생성해서 APPROVED 확인.
 4. `skills/new/SKILL.md`, README 두 개(영·한) 갱신, 테스트 추가.
-5. ② 디자인 단계 → ③ 기능별 설계도 → E1 나머지 실행 → 출시 준비.
+5. ② 디자인 단계의 나머지(레퍼런스로 화면 시안 여러 개 → 사람이 고름 → 플레이그라운드 → 토큰) → ③ 기능별 설계도 → E1 나머지 실행 → 출시 준비.
 
 ## 조사 결과 (2026-11-09 기준 최신 버전)
 
