@@ -9,7 +9,7 @@ git clone https://github.com/kimdonghuyn/jigkit.git
 cd jigkit
 git config user.name kimdonghuyn          # 이 저장소만: 회사 전역 설정과 다르다
 git config user.email say3356@naver.com
-python3 -m unittest discover -s tests     # 53개 통과해야 정상
+python3 -m unittest discover -s tests     # 69개 통과해야 정상
 ```
 
 ## 정해진 것
@@ -30,6 +30,11 @@ python3 -m unittest discover -s tests     # 53개 통과해야 정상
   4. `done` 이 검사한다: 스크린샷 대비, 토큰 밖 값, "AI 티" 목록.
 
   근거 사례: railcode.dev 의 강도별 시안, `/awwwards` 스킬의 새 평가자 채점.
+- **저니 먼저 (2026-11-10):** UX 는 유저 저니에서, 백엔드 구조는 "그 정보를 언제 주는가"에서 나온다.
+  - `journeys/<id>.md` 에 단계(화면)와 정보별 시점(`now`·`cached`·`live`·`later`·`batch`)을 적는다. `now` 외에는 이유가 필수.
+  - `jk journey` 가 스택별 패턴을 보여 주고, `done` 이 화면·퍼널 이벤트·저니 브라우저 테스트를 코드로 검사한다.
+  - 저니 단계를 지우면 약해진 테스트처럼 막는다.
+  - ② 디자인 단계는 저니 → 흐름 레퍼런스(Mobbin 등, 링크만) → 화면 시안 순서로 간다. ③ 설계도는 정보별 시점에서 구조를 고른다.
 - **랜딩:** A1(도면형) + 찍어내기 애니메이션이 1순위.
   - 실패 장면은 "test·build·lint 모두 ✓ 인데 tests intact ✗"로 보여 준다.
   - 막힌 작업물은 버리지 않고 "reason needed" 상태로 돌려보낸다.
@@ -42,6 +47,9 @@ python3 -m unittest discover -s tests     # 53개 통과해야 정상
 |---|---|---|
 | `{python}` 이 프로젝트 `.venv` 를 쓰도록 수정, ruff·mypy 를 모듈로 실행 | 완료, 테스트 포함 | `lib/jigkit/config.py`, `detect.py`, `checks.py` |
 | Next.js 시작 구조 | 손으로 한 번 만들어 **APPROVED** (test, typecheck, lint, build, 46초) | 덧붙일 파일: `lib/jigkit/stacks/templates/nextjs/` |
+| 저니 검사 (`jk journey`, `done` 의 journey 줄, 단계 삭제 차단) | 완료, 테스트 16개 | `lib/jigkit/journey.py`, `tests/test_journey.py` |
+| Next.js 시작 구조 + 기본 저니(first-visit) | 빈 상태(`.next` 삭제)에서 **APPROVED** (journey, test, typecheck, lint, build, e2e) | `lib/jigkit/stacks/templates/nextjs/` |
+| 쇼핑 저니 예제 | 빈 상태에서 **APPROVED**, e2e 3회 반복 통과, 일부러 깨면 journey·e2e 둘 다 거절 | `docs/examples/nextjs-shop/` |
 | `jk new` 코드와 `/jigkit:new` 스킬 | **아직 없음.** 다음 작업 | |
 | FastAPI, Vite 게임, Spring Boot | 아직 시작 전. 버전·옵션 조사만 끝남 | 아래 "조사 결과" |
 | 디자인 단계(②), 기능별 설계도(③) | 조사·시제품만 | `docs/design/` |
@@ -70,7 +78,13 @@ python3 -m unittest discover -s tests     # 53개 통과해야 정상
   - 테스트 스크립트는 없다.
   - Next.js 가 넣는 AGENTS.md 는 CLAUDE.md 에서 `@AGENTS.md` 로 불러온다.
 - **함정:** create-next-app 은 `@types/node` 를 20 으로 깔지만 vitest 5 는 22 이상을 요구해서 설치가 실패한다(ERESOLVE). `@types/node@24` 를 함께 설치하면 해결된다.
-- **Next.js 덧붙임 후 스크립트:** `"test": "vitest run"`, `"typecheck": "tsc --noEmit"`.
+- **Next.js 덧붙임 후 스크립트:** `"test": "vitest run"`, `"typecheck": "next typegen && tsc --noEmit"`, `"e2e": "playwright test"` (@playwright/test 1.65.0).
+- **Next.js 16 함정 (실제로 겪음):**
+  - Cache Components 가 기본이라 `export const revalidate`/`dynamic` 은 빌드 실패. `'use cache'`+`cacheLife()`, `<Suspense>`+`await connection()` 을 쓴다.
+  - 막 클론한 상태에선 `LayoutProps` 타입이 없어 tsc 실패 → `next typegen` 먼저.
+  - `next dev` 로 e2e 를 돌리면 첫 방문 컴파일 때문에 바쁠 때 시간 초과 → 빌드한 서버로 돌린다.
+  - 퍼널 이벤트는 hydration 뒤에 기록되므로 e2e 는 `expect.poll` 로 기다린다.
+  - 코드를 쓰기 전에 앱의 `node_modules/next/dist/docs/` 를 읽는다(AGENTS.md 지시).
 
 ## 오늘 배운 것
 

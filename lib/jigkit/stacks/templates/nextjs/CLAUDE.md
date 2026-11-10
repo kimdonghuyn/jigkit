@@ -15,6 +15,17 @@ Set up by `jigkit new` (stack: nextjs). Keep these rules unless the team agrees 
 
 When logic grows inside a page or component, move it to `src/lib/` and test it there.
 
+## Journeys
+
+A journey is the path a person walks through the product: `journeys/<id>.md` lists the steps
+(each with its screen) and, for every piece of data, **when** it is needed — `now`, `cached`,
+`live`, `later` or `batch`. Run `jk journey` to see the pattern this stack uses for each.
+
+- Each step records a funnel event `<journey>.<step>` with `<FunnelStep event="…" />`, written
+  literally so drop-off can be counted.
+- `e2e/<journey>.spec.ts` walks every step in a real browser and checks the events, in order.
+- Prefer `now`. Anything else needs a reason in the `why` column.
+
 ## Tests
 
 - Every module in `src/lib/` has a test next to it: `name.ts` → `name.test.ts`.
@@ -23,10 +34,10 @@ When logic grows inside a page or component, move it to `src/lib/` and test it t
 
 ## Before saying "done"
 
-Run `/jigkit:done`. It runs lint, typecheck, test and build and refuses an approval when tests were weakened. Without jigkit, run the same checks:
+Run `/jigkit:done`. It checks the journeys, runs lint, typecheck, test, build and the browser tests, and refuses an approval when tests were weakened. Without jigkit, run the same checks:
 
 ```bash
-npm run lint && npm run typecheck && npm test && npm run build
+npm run lint && npm run typecheck && npm test && npm run build && npm run e2e
 ```
 
 ## Configuration

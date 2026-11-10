@@ -4,6 +4,7 @@
   config show | write-detected | write --file F
   done [--base REF] [--only a,b] [--accept-test-changes REASON] [--claimed-done] [--no-history]
   weaken [--base REF]            weakened-test findings only
+  journey                        check journeys/*.md and show the serving pattern for each data row
   log-fix --file F               append a fix record (JSON) to history
   history [--stats] [--last N]
   doctor
@@ -16,7 +17,7 @@ import sys
 import time
 from pathlib import Path
 
-from . import checks, config, detect, doctor, gitutil, history, verdict, weaken
+from . import checks, config, detect, doctor, gitutil, history, journey, verdict, weaken
 
 FIX_CAUSES = {"requirement-missed", "design-missed", "implementation-bug", "data", "deploy-environment",
               "external-service", "misunderstanding", "not-a-bug", "other"}
@@ -96,7 +97,7 @@ def _findings(root, base_arg):
         p = Path(root) / path
         return p.read_text(encoding="utf-8", errors="replace") if p.is_file() else None
 
-    return base, weaken.find(diff, read)
+    return base, weaken.find(diff, read) + journey.weakened(diff, read)
 
 
 def cmd_weaken(args):
@@ -122,6 +123,8 @@ def cmd_done(args):
     only = set(args.only.split(",")) if args.only else None
     base, weakened = _findings(root, args.base)
     results = checks.run_all(cfg["checks"], root, cfg.get("timeout", config.DEFAULT_TIMEOUT), only)
+    if not only or "journey" in only:
+        results = _journey_result(root, cfg) + results
     result, reasons = verdict.decide(results, weakened, args.accept_test_changes)
     tested = verdict.tests_ran(results)
     if result == verdict.APPROVED and not tested:
@@ -149,6 +152,41 @@ def cmd_done(args):
             lines += [f"  --- {r['name']} (last lines) ---"] + ["  " + l for l in r["tail"].splitlines()]
     _out(args, {**record, "tails": {r["name"]: r.get("tail") for r in results}}, "\n".join(lines))
     return verdict.EXIT_CODE[result]
+
+
+def _journey_result(root, cfg):
+    """Journeys are checked by reading files: a broken journey rejects like a failing check."""
+    t0 = time.monotonic()
+    found, problems = journey.check(root, cfg["checks"])
+    if not found:
+        return []
+    return [{"name": "journey", "run": f"jigkit {journey.FOLDER}/*.md", "cwd": ".", "ran": True,
+             "exit": 1 if problems else 0, "timed_out": False, "seconds": round(time.monotonic() - t0, 2),
+             "tail": "\n".join(problems)}]
+
+
+def cmd_journey(args):
+    root = _root(args)
+    cfg = config.load(root) or {"checks": []}
+    found, problems = journey.check(root, cfg["checks"])
+    stack = journey.pattern_stack(detect.detect(root)["stacks"], root)
+    for j in found:
+        for d in j["data"]:
+            d["pattern"] = journey.PATTERNS.get(stack, {}).get(d["when"])
+    lines = []
+    for j in found:
+        lines.append(f"{j['id']} — {j['title']}")
+        for s in j["steps"]:
+            lines.append(f"  {s['id']:<14} {s['screen'] or '-':<22} {s['user']}")
+            for d in (d for d in j["data"] if d["step"] == s["id"]):
+                lines.append(f"      {d['data']:<26} {d['when']:<7} {d.get('pattern') or ''}")
+    if not found:
+        lines.append(f"no {journey.FOLDER}/*.md — nothing to check")
+    lines += [f"  ✗ {p}" for p in problems]
+    if found and not problems:
+        lines.append("  ✓ every screen, funnel event and journey test is in place")
+    _out(args, {"journeys": found, "problems": problems, "stack": stack}, "\n".join(lines))
+    return 1 if problems else 0
 
 
 def cmd_log_fix(args):
@@ -204,6 +242,7 @@ def main(argv=None):
     p.add_argument("action", choices=["show", "write-detected", "write"])
     p.add_argument("--file")
     p.add_argument("--include", help="optional detected checks to add, e.g. e2e")
+    sub.add_parser("journey")
     for name in ("done", "weaken"):
         p = sub.add_parser(name)
         p.add_argument("--base")
@@ -223,7 +262,7 @@ def main(argv=None):
     globals_ = [a for a in argv if a == "--json"]
     rest = [a for a in argv if a != "--json"]
     args = ap.parse_args(globals_ + rest)
-    handler = {"detect": cmd_detect, "config": cmd_config, "done": cmd_done, "weaken": cmd_weaken,
+    handler = {"detect": cmd_detect, "config": cmd_config, "done": cmd_done, "weaken": cmd_weaken, "journey": cmd_journey,
                "log-fix": cmd_log_fix, "history": cmd_history, "doctor": cmd_doctor}[args.cmd]
     try:
         return handler(args)

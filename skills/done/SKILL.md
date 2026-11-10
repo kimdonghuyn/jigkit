@@ -20,6 +20,7 @@ Pass `--claimed-done` when you (the assistant) were about to say the work is fin
 - **Lines starting with `~`** are expected values that changed together with source code. They do not block. Point them out so the user can confirm the new values are intended.
 - **REJECTED — a check failed:** show the failing check's last lines, fix the cause (not the test), and run `done` again. Repeat until approved or until you need the user.
 - **REJECTED — tests weakened:** show each finding. Do not edit tests back and forth to hide it. Ask the user whether the test change is intended. Only if the user gives a reason, re-run with `--accept-test-changes "<the user's reason, verbatim>"`. Never write the reason yourself.
+- **REJECTED — `journey` failed:** a user journey in `journeys/*.md` is broken (missing screen, missing funnel event, no test walking a step, timing without a reason). Fix the app or the test so the journey holds. Change the journey file only if the user says the journey itself changed — never to make the check pass.
 - **UNVERIFIED — nothing executed:** say plainly that nothing proves the change works. Offer `/jigkit:setup` or ask which command tests this project.
 - **Exit 3 — not set up:** offer `/jigkit:setup`.
 - Do not change `.jigkit/config.json` to make a run pass (removing or loosening a check). If a check is wrong, say so and let the user decide.

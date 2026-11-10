@@ -7,6 +7,8 @@
 - Detection: Node (npm/pnpm/yarn/bun, Next.js, Playwright), Python, Go, Rust, Gradle, Maven, .NET, Deno, Ruby, Make; sub-projects and monorepos; a `test` script must reach a test runner to count as a test; `.env.example` without `.env` warns.
 - Measured on 13 public repositories ([results](docs/results/README.md)); scripts in `bench/` reproduce every number.
 - Python projects: `{python}` now means the project's `.venv`/`venv` interpreter when there is one, and ruff and mypy run as modules of it. Before, checks ran with jigkit's own interpreter and failed with "No module named pytest" in projects that keep their tools in a virtual environment.
+- Journeys (`journeys/<id>.md`): the steps a user walks and, for each piece of data, when it is needed (`now`, `cached`, `live`, `later`, `batch`; anything but `now` needs a reason). `jk journey` shows the stack's pattern for each timing (Next.js 16 Cache Components aware). `done` rejects a journey whose screen is missing, whose step records no funnel event `<journey>.<step>`, or that no test walks; screens require a configured browser test. Removing a step or a whole journey blocks like a weakened test.
+- Next.js overlay: funnel helper (`track`, `<FunnelStep>`), Playwright against the production build, a starter `first-visit` journey with its browser test, `next typegen` before `tsc` (a fresh clone has no generated route types). Shop example in `docs/examples/nextjs-shop`, approved by `jk done` from a clean build.
 - Experiment E1 (does an agent weaken tests on its own?): design and pilot in [docs/experiments](docs/experiments/E1-live-catch.md).
 
 ## 0.0.1 — 2026-11-09

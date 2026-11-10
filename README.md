@@ -31,9 +31,15 @@ If a rule can be code, it is code. A model's answer is checked by code before it
 | Command | What it does |
 |---|---|
 | `/jigkit:setup` | Detects your stack, test/build/lint commands and how you deploy, then saves them to `.jigkit/config` so everyone runs the same checks |
-| `/jigkit:done` | Runs the real checks on the current change, flags weakened tests, and returns approved / rejected / unverified |
+| `/jigkit:done` | Runs the real checks on the current change, flags weakened tests, checks user journeys, and returns approved / rejected / unverified |
 | `/jigkit:fix` | Paste a request from anywhere → clarity check → fix spec → fix → `done` gate → reply draft |
 | `/jigkit:doctor` | Checks python3, git, gh and whether your installed jigkit is the latest |
+
+### Journeys: start from the user, not the screen
+
+A journey (`journeys/<id>.md`) is the path a person walks through your product — browse → product → checkout → order — and, for every piece of data on the way, **when** it is needed: `now`, `cached`, `live`, `later` or `batch`. The timing decides the structure: `jk journey` shows the simplest pattern your stack uses for each (for Next.js 16: `'use cache'`, `<Suspense>`, `after()`…), and anything but `now` needs a written reason.
+
+`done` then checks, as code: every step's screen exists, every step records a funnel event `<journey>.<step>` (so drop-off can be counted), and a browser test walks the whole journey and sees those events in order. A full example is in [docs/examples/nextjs-shop](docs/examples/nextjs-shop/).
 
 See [docs/ROADMAP.md](docs/ROADMAP.md) for what comes after (multi-project status, automatic intake of customer messages, team mode).
 
