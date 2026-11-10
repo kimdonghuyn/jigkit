@@ -45,14 +45,16 @@ def comparison_base(cwd, explicit=None):
     return "HEAD" if ref_exists(cwd, "HEAD") else None
 
 
-def change_diff(cwd, base):
+def change_diff(cwd, base, exclude=()):
     """Unified diff (no context) of everything since `base`, including uncommitted edits,
-    plus the list of untracked files (they are new files the diff cannot show)."""
+    plus the list of untracked files (they are new files the diff cannot show).
+    `exclude` folders (such as `.jigkit`, whose history grows with every run) are left out."""
+    spec = ["--", "."] + [f":(exclude){e}" for e in exclude] if exclude else []
     if base:
-        diff = git(cwd, "diff", "--no-color", "--no-ext-diff", "-U0", "-M", base).stdout
+        diff = git(cwd, "diff", "--no-color", "--no-ext-diff", "-U0", "-M", base, *spec).stdout
     else:  # a repository with no commits yet
         diff = ""
-    untracked = [l for l in git(cwd, "ls-files", "--others", "--exclude-standard").stdout.splitlines() if l]
+    untracked = [l for l in git(cwd, "ls-files", "--others", "--exclude-standard", *spec).stdout.splitlines() if l]
     return diff, untracked
 
 

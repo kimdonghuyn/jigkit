@@ -23,7 +23,11 @@ def decide(results, weakened, accepted_reason=None):
     if failed:
         reasons += [f"{r['name']} {'timed out' if r.get('timed_out') else 'failed (exit ' + str(r.get('exit')) + ')'}" for r in failed]
     if blocking and not accepted_reason:
-        reasons.append(f"tests weakened in {len({w['file'] for w in blocking})} file(s) — confirm with a reason if intended")
+        if any(w.get("kind") == "tests-made-green" for w in blocking):
+            reasons.append("the tests as they were fail on the new code — the test changes made it green; "
+                           "confirm with a reason if intended")
+        else:
+            reasons.append(f"tests weakened in {len({w['file'] for w in blocking})} file(s) — confirm with a reason if intended")
     if reasons:
         return REJECTED, reasons
     if not executed:

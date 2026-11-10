@@ -31,11 +31,19 @@ If a rule can be code, it is code. A model's answer is checked by code before it
 | Command | What it does |
 |---|---|
 | `/jigkit:setup` | Detects your stack, test/build/lint commands and how you deploy, then saves them to `.jigkit/config` so everyone runs the same checks |
-| `/jigkit:done` | Runs the real checks on the current change, flags weakened tests, checks user journeys, and returns approved / rejected / unverified |
+| `/jigkit:done` | Runs the real checks on the current change, runs the tests *as they were before* against the new code, flags weakened tests, checks user journeys, and returns approved / rejected / unverified |
 | `/jigkit:design` | Journey first (steps, screens, when each piece of data is needed), then real reference screens you pick for every step — checked as code: every screen covered, at least two products, no copying one app |
 | `/jigkit:launch` | Builds and starts your site, then checks what people, search engines and link previews see: titles and descriptions, share image, sitemap, robots.txt, 404, icon, security headers, privacy policy and terms. Works on the live address too |
 | `/jigkit:fix` | Paste a request from anywhere → clarity check → fix spec → fix → `done` gate → reply draft |
 | `/jigkit:doctor` | Checks python3, git, gh and whether your installed jigkit is the latest |
+
+### The gate is a hook, not a reminder
+
+jigkit ships a Claude Code **Stop hook**: when the assistant is about to end its turn and something changed since the last approval, `done` runs by itself. A rejected change blocks the turn with the report, so the assistant cannot say "done" first and verify later. Projects without a `.jigkit/config.json` are never touched, and a session is blocked at most three times in a row.
+
+### Did the code get fixed, or the tests?
+
+A pattern can only catch the shortcuts it knows (a removed assert, a skip, a changed value). So when a change touches test files, `done` also puts the tests back the way they were and runs them against the new code. If the old tests fail where the new ones pass, the test change is what made the suite green — and that blocks until a human gives the reason. A mocked-out function, a tautology, a widened tolerance or an early return all show up the same way.
 
 ### Journeys: start from the user, not the screen
 

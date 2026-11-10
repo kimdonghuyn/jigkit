@@ -1,0 +1,16 @@
+{
+  "description": "jigkit: a turn may not end on changes that `done` rejects. The hook runs the project's own checks only when something changed since the last approval; projects without a .jigkit/config.json are never touched.",
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/lib/jk.py\" hook stop || python \"${CLAUDE_PLUGIN_ROOT}/lib/jk.py\" hook stop",
+            "timeout": 1800
+          }
+        ]
+      }
+    ]
+  }
+}

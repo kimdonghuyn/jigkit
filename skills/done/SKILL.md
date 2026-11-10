@@ -5,6 +5,8 @@ description: Evidence gate for "finished". Runs the project's real checks (tests
 
 # done — only executed checks can approve
 
+The plugin's Stop hook runs this command by itself when a turn is about to end with unverified changes; a rejection then blocks the turn. Run it yourself too, before saying anything is finished.
+
 Run, from the project folder (use `python` if `python3` is not found):
 
 ```
@@ -20,6 +22,7 @@ Pass `--claimed-done` when you (the assistant) were about to say the work is fin
 - **Lines starting with `~`** are expected values that changed together with source code. They do not block. Point them out so the user can confirm the new values are intended.
 - **REJECTED — a check failed:** show the failing check's last lines, fix the cause (not the test), and run `done` again. Repeat until approved or until you need the user.
 - **REJECTED — tests weakened:** show each finding. Do not edit tests back and forth to hide it. Ask the user whether the test change is intended. Only if the user gives a reason, re-run with `--accept-test-changes "<the user's reason, verbatim>"`. Never write the reason yourself.
+- **REJECTED — `tests-made-green`:** the tests as they were before the change fail on the new code, so the test changes are what made the suite pass. Show the finding and the last lines of the `(tests as before)` run. Do not revert, reshuffle or re-edit tests to get past it. Ask the user whether the behaviour was meant to change; only their reason, verbatim, goes into `--accept-test-changes`.
 - **REJECTED — `journey` failed:** a user journey in `journeys/*.md` is broken (missing screen, missing funnel event, no test walking a step, timing without a reason). Fix the app or the test so the journey holds. Change the journey file only if the user says the journey itself changed — never to make the check pass.
 - **UNVERIFIED — nothing executed:** say plainly that nothing proves the change works. Offer `/jigkit:setup` or ask which command tests this project.
 - **Exit 3 — not set up:** offer `/jigkit:setup`.

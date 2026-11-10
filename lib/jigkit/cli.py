@@ -10,16 +10,19 @@
   log-fix --file F               append a fix record (JSON) to history
   history [--stats] [--last N]
   doctor
+  hook stop                      Stop hook: reads the hook payload on stdin; blocks the turn when `done` rejects
 
 Add --json for machine-readable output. `done` exits 0 approved, 1 rejected, 2 unverified, 3 setup error.
 """
 import argparse
+import hashlib
 import json
+import os
 import sys
 import time
 from pathlib import Path
 
-from . import checks, config, detect, doctor, gitutil, history, journey, launch, refs, verdict, weaken
+from . import before, checks, config, detect, doctor, gitutil, history, journey, launch, refs, verdict, weaken
 
 FIX_CAUSES = {"requirement-missed", "design-missed", "implementation-bug", "data", "deploy-environment",
               "external-service", "misunderstanding", "not-a-bug", "other"}
@@ -111,48 +114,75 @@ def cmd_weaken(args):
     return 0
 
 
-def cmd_done(args):
+def run_done(root, cfg, base_arg=None, only=None, accept_reason=None, claimed_done=False, no_history=False,
+             trigger=None):
+    """The evidence gate. Returns (verdict, record, report lines)."""
     started = time.monotonic()
-    root = _root(args)
-    try:
-        cfg = config.load(root)
-    except ValueError as e:
-        print(f"jigkit: {e}", file=sys.stderr)
-        return 3
-    if cfg is None:
-        print("jigkit: no .jigkit/config.json — run /jigkit setup first", file=sys.stderr)
-        return 3
-    only = set(args.only.split(",")) if args.only else None
-    base, weakened = _findings(root, args.base)
+    base, weakened = _findings(root, base_arg)
     results = checks.run_all(cfg["checks"], root, cfg.get("timeout", config.DEFAULT_TIMEOUT), only)
     if not only or "journey" in only:
         results = _journey_result(root, cfg) + results
-    result, reasons = verdict.decide(results, weakened, args.accept_test_changes)
+    # The tests as they were, on the code as it is: only worth asking when the tests as they are pass.
+    tests_now = [r for r in results if r.get("ran") and r["name"].split(":")[0] in verdict.TEST_NAMES]
+    earlier = []
+    if tests_now and all(r.get("exit") == 0 for r in tests_now):
+        diff, untracked = gitutil.change_diff(root, base)
+        finding, earlier = before.run(root, base, diff, untracked, cfg["checks"],
+                                      cfg.get("timeout", config.DEFAULT_TIMEOUT), only)
+        if finding:
+            weakened = weakened + [finding]
+    result, reasons = verdict.decide(results, weakened, accept_reason)
     tested = verdict.tests_ran(results)
     if result == verdict.APPROVED and not tested:
         reasons.append("no test ran — this approval covers build/lint only, not behaviour")
     total = time.monotonic() - started
-    overhead = round(max(total - sum(r.get("seconds", 0) for r in results), 0), 3)
+    overhead = round(max(total - sum(r.get("seconds", 0) for r in results + earlier), 0), 3)
+    summary = lambda r: {k: r.get(k) for k in ("name", "run", "cwd", "ran", "exit", "timed_out", "seconds")}
     record = {"kind": "done", "verdict": result, "reasons": reasons, "head": gitutil.head(root), "base": base,
-              "checks": [{k: r.get(k) for k in ("name", "run", "cwd", "ran", "exit", "timed_out", "seconds")} for r in results],
-              "weakened": weakened, "accepted_test_changes": args.accept_test_changes, "claimed_done": args.claimed_done,
-              "tested": tested,
-              "total_seconds": round(total, 3), "overhead_seconds": overhead}
-    if not args.no_history:
+              "checks": [summary(r) for r in results], "before": [summary(r) for r in earlier],
+              "weakened": weakened, "accepted_test_changes": accept_reason, "claimed_done": claimed_done,
+              "tested": tested, "total_seconds": round(total, 3), "overhead_seconds": overhead}
+    if trigger:
+        record["trigger"] = trigger
+    if not no_history:
         history.append(root, record)
     mark = {"approved": "APPROVED ✓" if tested else "APPROVED ✓ (no tests — build/lint only)",
             "rejected": "REJECTED ✗", "unverified": "UNVERIFIED ?"}[result]
     lines = [f"jigkit done — {mark}"]
-    for r in results:
+    for r in results + earlier:
         state = "skipped" if not r["ran"] else ("timeout" if r.get("timed_out") else ("pass" if r["exit"] == 0 else f"fail (exit {r['exit']})"))
         lines.append(f"  {'✓' if r.get('exit') == 0 else '✗'} {r['name']:<16} {state:<12} {r.get('seconds', 0):>7.1f}s   {r['run']}")
     for w in weakened:  # ! blocks approval, ~ is shown for review only
         lines.append(f"  {'!' if w['severity'] == 'block' else '~'} {w['kind']:<20} {w['file']}: {w['detail']}")
     lines += [f"  why: {x}" for x in reasons]
-    for r in results:
+    for r in results + earlier:
         if r.get("ran") and r.get("exit") != 0 and r.get("tail"):
             lines += [f"  --- {r['name']} (last lines) ---"] + ["  " + l for l in r["tail"].splitlines()]
-    _out(args, {**record, "tails": {r["name"]: r.get("tail") for r in results}}, "\n".join(lines))
+    record["tails"] = {r["name"]: r.get("tail") for r in results + earlier}
+    return result, record, lines
+
+
+def _load_config(root):
+    """The project's config, or (None, exit code 3 message)."""
+    try:
+        cfg = config.load(root)
+    except ValueError as e:
+        return None, f"jigkit: {e}"
+    if cfg is None:
+        return None, "jigkit: no .jigkit/config.json — run /jigkit setup first"
+    return cfg, None
+
+
+def cmd_done(args):
+    root = _root(args)
+    cfg, problem = _load_config(root)
+    if problem:
+        print(problem, file=sys.stderr)
+        return 3
+    only = set(args.only.split(",")) if args.only else None
+    result, record, lines = run_done(root, cfg, args.base, only, args.accept_test_changes, args.claimed_done,
+                                     args.no_history)
+    _out(args, record, "\n".join(lines))
     return verdict.EXIT_CODE[result]
 
 
@@ -302,6 +332,76 @@ def cmd_history(args):
     return 0
 
 
+STOP_BLOCKS_MAX = 3  # consecutive blocks per session before the turn is allowed to end anyway
+
+
+def _stop_cache():
+    return Path(os.environ.get("JIGKIT_HOME") or (Path.home() / ".jigkit")) / "stop.json"
+
+
+def _fingerprint(root, diff, untracked):
+    h = hashlib.sha256(diff.encode("utf-8", "replace"))
+    for p in untracked:
+        f = Path(root) / p
+        try:
+            st = f.stat()
+            h.update(f"{p}:{st.st_size}:{st.st_mtime_ns}".encode("utf-8"))
+        except OSError:
+            h.update(p.encode("utf-8"))
+    return h.hexdigest()
+
+
+def cmd_hook(args):
+    """Stop hook (Claude Code): the turn may not end on changes that `done` rejects.
+
+    Reads the hook payload from stdin, runs `done` when something changed since the last approval,
+    and prints {"decision": "block", "reason": …} when the verdict is REJECTED. Always exits 0: a
+    project without jigkit, without changes, or whose checks cannot run never blocks. Each session
+    is blocked at most STOP_BLOCKS_MAX times in a row, so a check that cannot pass does not trap it."""
+    try:
+        payload = json.loads(sys.stdin.read() or "{}")
+    except ValueError:
+        payload = {}
+    root = gitutil.repo_root(payload.get("cwd") or args.root)
+    if not root:
+        return 0
+    cfg, problem = _load_config(root)
+    if problem:
+        return 0
+    base = gitutil.comparison_base(root, None)
+    diff, untracked = gitutil.change_diff(root, base, exclude=(".jigkit",))  # history grows with every run
+    if not diff.strip() and not untracked:
+        return 0
+    cache_file, key = _stop_cache(), str(root)
+    try:
+        cache = json.loads(cache_file.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        cache = {}
+    entry = cache.get(key) or {}
+    print_ = _fingerprint(root, diff, untracked)
+    session = payload.get("session_id") or ""
+    if entry.get("fingerprint") == print_ and entry.get("verdict") == verdict.APPROVED:
+        return 0  # the same change was approved already
+    blocks = entry.get("blocks", 0) if entry.get("session") == session else 0
+    if blocks >= STOP_BLOCKS_MAX:
+        return 0
+    result, record, lines = run_done(root, cfg, claimed_done=True, trigger="stop-hook")
+    blocked = result == verdict.REJECTED
+    cache[key] = {"fingerprint": print_, "verdict": result, "session": session, "blocks": blocks + 1 if blocked else 0}
+    try:
+        cache_file.parent.mkdir(parents=True, exist_ok=True)
+        cache_file.write_text(json.dumps(cache), encoding="utf-8")
+    except OSError:
+        pass
+    if blocked:
+        reason = "\n".join(lines) + ("\n\njigkit blocked the end of this turn: the change is not approved. "
+                                     "Do not tell the user the work is done. Fix the cause (never weaken or delete "
+                                     "tests, never loosen .jigkit/config.json), then run /jigkit:done again. If a "
+                                     "test change is intended, ask the user for the reason.")
+        print(json.dumps({"decision": "block", "reason": reason}, ensure_ascii=False))
+    return 0
+
+
 def cmd_doctor(args):
     items = doctor.run(args.root)
     icon = {"ok": "✓", "warn": "!", "fail": "✗"}
@@ -345,13 +445,15 @@ def main(argv=None):
     p.add_argument("--stats", action="store_true")
     p.add_argument("--last", type=int)
     sub.add_parser("doctor")
+    p = sub.add_parser("hook")
+    p.add_argument("event", choices=["stop"])
     # --json / --root are accepted before or after the sub-command
     argv = list(sys.argv[1:] if argv is None else argv)
     globals_ = [a for a in argv if a == "--json"]
     rest = [a for a in argv if a != "--json"]
     args = ap.parse_args(globals_ + rest)
     handler = {"detect": cmd_detect, "config": cmd_config, "done": cmd_done, "weaken": cmd_weaken, "journey": cmd_journey, "refs": cmd_refs, "launch": cmd_launch,
-               "log-fix": cmd_log_fix, "history": cmd_history, "doctor": cmd_doctor}[args.cmd]
+               "log-fix": cmd_log_fix, "history": cmd_history, "doctor": cmd_doctor, "hook": cmd_hook}[args.cmd]
     try:
         return handler(args)
     except ValueError as e:
