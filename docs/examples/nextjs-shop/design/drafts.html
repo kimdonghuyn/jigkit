@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shop drafts</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,300;6..72,400;6..72,500&family=Instrument+Sans:wght@400;500;600&family=Anton&display=swap" rel="stylesheet">
+<style>
+:root{--cream:#f5f1ea;--paper:#fbf9f5;--ink:#1d1a17;--muted:#6f675f;--line:#e2dbd1;--wine:#5a1e23;--wine-2:#7a2d31;--mustard:#e8a317;--olive:#3d3a2c}
+*{box-sizing:border-box}
+body{margin:0;background:#2a2724;color:var(--ink);font:15px/1.55 "Instrument Sans",system-ui,sans-serif}
+img{display:block;width:100%;height:100%;object-fit:cover}
+a{color:inherit;text-decoration:none}
+.label{position:sticky;top:0;z-index:20;display:flex;gap:12px;align-items:baseline;padding:10px 20px;background:#2a2724;color:#f2ede6;font:600 13px/1 "Instrument Sans",sans-serif;letter-spacing:.02em}
+.label span{color:#b9b0a5;font-weight:400}
+.draft{background:var(--paper);margin-bottom:56px}
+.demo-note{font-size:12px;color:var(--muted)}
+.serif{font-family:Newsreader,Georgia,serif}
+
+/* shared header */
+.util{display:flex;justify-content:space-between;gap:16px;padding:8px 32px;font-size:12px;color:var(--muted);background:var(--cream);border-bottom:1px solid var(--line)}
+.head{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:18px 32px;border-bottom:1px solid var(--line);background:var(--paper)}
+.head nav{display:flex;gap:22px;font-size:14px}
+.head .right{justify-self:end;display:flex;gap:20px;font-size:14px}
+.mark{font:500 22px/1 Newsreader,serif;letter-spacing:.01em}
+.foot{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:32px;padding:56px 32px 40px;border-top:1px solid var(--line);font-size:14px}
+.foot h4{margin:0 0 10px;font:500 13px/1 "Instrument Sans";text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.foot p{margin:4px 0}
+.btn{display:inline-block;padding:11px 20px;font-size:14px;border:1px solid currentColor}
+.price{font-size:14px;color:var(--muted)}
+
+/* ---------- D1 quiet (Dilling) ---------- */
+.d1 .hero{position:relative;height:640px}
+.d1 .hero .txt{position:absolute;left:8%;bottom:16%;color:#fff;max-width:520px}
+.d1 .hero h1{margin:0;font:300 64px/1.02 Newsreader,serif;letter-spacing:-.01em}
+.d1 .hero p{margin:14px 0 22px;font-size:16px;opacity:.92}
+.d1 .hero::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(20,14,10,.55),rgba(20,14,10,.05) 60%)}
+.d1 .hero .txt{z-index:2}
+.d1 .statement{padding:72px 24px;text-align:center}
+.d1 .statement p{max-width:720px;margin:0 auto;font:300 28px/1.35 Newsreader,serif}
+.d1 .cats{display:grid;grid-template-columns:repeat(4,1fr)}
+.d1 .cats a{position:relative;aspect-ratio:3/4}
+.d1 .cats span{position:absolute;left:14px;top:12px;font-size:13px;color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.4)}
+.d1 .products{padding:72px 32px}
+.d1 .products h2{margin:0 0 24px;font:400 30px/1.1 Newsreader,serif}
+.d1 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.d1 .grid .ph{aspect-ratio:4/5;background:var(--cream)}
+.d1 .grid h3{margin:12px 0 2px;font:400 19px/1.2 Newsreader,serif}
+.d1 .wide{position:relative;height:520px}
+.d1 .wide .txt{position:absolute;left:8%;bottom:14%;color:#fff;z-index:2}
+.d1 .wide h2{margin:0 0 14px;font:300 46px/1 Newsreader,serif}
+.d1 .wide::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(20,14,10,.5),transparent 55%)}
+
+/* ---------- D2 warm (Dilling + colour) ---------- */
+.d2{background:var(--cream)}
+.d2 .util{background:var(--wine);color:#f3e6e2;border:0}
+.d2 .head{background:var(--cream)}
+.d2 .split{display:grid;grid-template-columns:1.1fr 1fr;height:640px}
+.d2 .split img{min-height:0}
+.d2 .split .txt{display:flex;flex-direction:column;justify-content:center;padding:64px 8%}
+.d2 .split h1{margin:0;font:400 68px/1 Newsreader,serif;color:var(--wine);letter-spacing:-.015em}
+.d2 .split p{margin:20px 0 28px;font-size:17px;color:var(--muted);max-width:420px}
+.d2 .split .btn{background:var(--wine);color:#fff;border-color:var(--wine);align-self:flex-start}
+.d2 .band{background:var(--wine);color:#f6ebe7;padding:64px 32px;display:grid;grid-template-columns:1fr 2fr;gap:48px;align-items:end}
+.d2 .band h2{margin:0;font:300 44px/1.05 Newsreader,serif}
+.d2 .band p{margin:0;font:300 22px/1.4 Newsreader,serif;opacity:.9}
+.d2 .products{padding:72px 32px}
+.d2 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.d2 .card{background:var(--paper)}
+.d2 .card .ph{aspect-ratio:1/1}
+.d2 .card .meta{display:flex;justify-content:space-between;align-items:baseline;padding:14px 16px 18px}
+.d2 .card h3{margin:0;font:400 20px/1.2 Newsreader,serif}
+.d2 .story{display:grid;grid-template-columns:1fr 1fr}
+.d2 .story .ph{height:520px}
+.d2 .story .txt{padding:72px 10%;align-self:center}
+.d2 .story h2{margin:0 0 16px;font:400 40px/1.05 Newsreader,serif;color:var(--wine)}
+
+/* ---------- D3 mixed (Dilling structure + Coutumes type) ---------- */
+.d3 .hero{position:relative;height:620px}
+.d3 .hero::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(15,12,8,.55),transparent 50%)}
+.d3 .hero .txt{position:absolute;left:32px;right:32px;bottom:40px;z-index:2;display:flex;justify-content:space-between;align-items:end;color:#fff}
+.d3 .hero h1{margin:0;font:400 128px/.86 Anton,Impact,sans-serif;color:var(--mustard);text-transform:uppercase;letter-spacing:.005em}
+.d3 .hero p{margin:0;max-width:300px;font:300 20px/1.35 Newsreader,serif}
+.d3 .statement{padding:80px 24px;text-align:center}
+.d3 .statement p{max-width:640px;margin:0 auto;font:300 26px/1.4 Newsreader,serif}
+.d3 .cats{display:grid;grid-template-columns:repeat(4,1fr)}
+.d3 .cats a{position:relative;aspect-ratio:3/4}
+.d3 .cats span{position:absolute;inset:auto 0 18px;text-align:center;font:400 38px/1 Anton,sans-serif;color:var(--mustard);text-transform:uppercase;text-shadow:0 2px 18px rgba(0,0,0,.35)}
+.d3 .products{padding:72px 32px}
+.d3 .products .top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:24px}
+.d3 .products h2{margin:0;font:400 44px/1 Anton,sans-serif;text-transform:uppercase}
+.d3 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.d3 .grid .ph{aspect-ratio:4/5}
+.d3 .grid h3{margin:12px 0 2px;font:400 19px/1.2 Newsreader,serif}
+
+/* ---------- D4 loud (Coutumes) ---------- */
+.d4{background:#fff}
+.d4 .head{background:transparent;border:0;position:absolute;left:0;right:0;z-index:5;color:#fff}
+.d4 .wrap{position:relative}
+.d4 .hero{display:grid;grid-template-columns:1fr 1fr;height:700px;position:relative}
+.d4 .hero h1{position:absolute;left:0;right:0;bottom:28px;margin:0;text-align:center;font:400 168px/.84 Anton,Impact,sans-serif;color:var(--mustard);text-transform:uppercase;z-index:3}
+.d4 .hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.35),transparent 22%)}
+.d4 .statement{padding:88px 24px;text-align:center}
+.d4 .statement p{max-width:520px;margin:0 auto 18px;font:400 26px/1.3 Newsreader,serif}
+.d4 .statement a{font:italic 400 15px Newsreader,serif;text-decoration:underline;text-underline-offset:3px}
+.d4 .cats{display:grid;grid-template-columns:repeat(4,1fr)}
+.d4 .cats a{position:relative;aspect-ratio:4/5}
+.d4 .cats span{position:absolute;inset:0;display:grid;place-items:center;font:400 48px/1 Anton,sans-serif;color:var(--mustard);text-transform:uppercase;text-shadow:0 2px 24px rgba(0,0,0,.3)}
+.d4 .duo{display:grid;grid-template-columns:1fr 1fr}
+.d4 .duo a{position:relative;height:560px}
+.d4 .duo span{position:absolute;left:0;right:0;bottom:30px;text-align:center;font:400 32px/1 Newsreader,serif;color:#fff;z-index:2}
+.d4 .duo a::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(0,0,0,.45),transparent 40%)}
+</style>
+</head>
+<body>
+
+<!-- ============ D1 ============ -->
+<div class="label">D1 · Quiet <span>Dilling 그대로 — 사진 위 부드러운 세리프, 크림 톤, 4칸 카테고리</span></div>
+<section class="draft d1">
+  <div class="util"><span>Free shipping over $50</span><span>Made by hand in small batches</span><span>30-day returns</span></div>
+  <header class="head"><nav><a>Shop</a><a>Mugs</a><a>Paper</a><a>Bags</a></nav><div class="mark">Kiln &amp; Paper</div><div class="right"><a>Our workshop</a><a>Search</a><a>Bag (0)</a></div></header>
+  <div class="hero"><img src="https://images.unsplash.com/photo-1607556671927-78a6605e290b?w=1800&q=75&auto=format&fit=crop" alt="Hands shaping a bowl on a potter's wheel"><div class="txt"><h1>Made slowly,<br>used every day</h1><p>Wheel-thrown mugs, notebooks and bags from one small workshop.</p><a class="btn">Shop the batch</a></div></div>
+  <div class="statement"><p>Every mug is thrown, trimmed and glazed by hand. No two are quite the same — that is the point.</p></div>
+  <div class="cats">
+    <a><img src="https://images.unsplash.com/photo-1495100497150-fe209c585f50?w=900&q=75&auto=format&fit=crop" alt=""><span>Mugs</span></a>
+    <a><img src="https://images.unsplash.com/photo-1606997875311-857add95bca0?w=900&q=75&auto=format&fit=crop" alt=""><span>Paper</span></a>
+    <a><img src="https://images.unsplash.com/photo-1630381260512-e3fe55c11973?w=900&q=75&auto=format&fit=crop" alt=""><span>Bags</span></a>
+    <a><img src="https://images.unsplash.com/photo-1589051088132-06f36a22012a?w=900&q=75&auto=format&fit=crop" alt=""><span>Workshop</span></a>
+  </div>
+  <div class="products"><h2>This month's batch</h2>
+    <div class="grid">
+      <a><div class="ph"><img src="https://images.unsplash.com/photo-1766848482243-4379ac576b1d?w=900&q=75&auto=format&fit=crop" alt="Two unglazed stoneware mugs"></div><h3>Stoneware mug</h3><div class="price">$18</div></a>
+      <a><div class="ph"><img src="https://images.unsplash.com/photo-1591195852468-03a01d1375d6?w=900&q=75&auto=format&fit=crop" alt="Open dot-grid notebook"></div><h3>Dot-grid notebook</h3><div class="price">$12.50</div></a>
+      <a><div class="ph"><img src="https://images.unsplash.com/photo-1574365569389-a10d488ca3fb?w=900&q=75&auto=format&fit=crop" alt="Canvas tote bag"></div><h3>Canvas tote</h3><div class="price">$24</div></a>
+    </div></div>
+  <div class="wide"><img src="https://images.unsplash.com/photo-1790633419069-8eb46e98e6ae?w=1800&q=75&auto=format&fit=crop" alt="Mugs drying on a wooden shelf"><div class="txt"><h2>Inside the workshop</h2><a class="btn">Read the story</a></div></div>
+  <footer class="foot"><div><div class="mark">Kiln &amp; Paper</div><p class="demo-note">Fictional demo shop for jigkit. Names, products and policies are made up.</p></div><div><h4>Shop</h4><p>Mugs</p><p>Paper</p><p>Bags</p></div><div><h4>Help</h4><p>Shipping</p><p>Returns</p><p>Contact</p></div><div><h4>Legal</h4><p>Privacy policy</p><p>Terms of use</p></div></footer>
+</section>
+
+<!-- ============ D2 ============ -->
+<div class="label">D2 · Warm <span>Dilling + 버건디 색면 — 첫 화면 좌우 분할, 색 띠, 카드형 상품</span></div>
+<section class="draft d2">
+  <div class="util"><span>Free shipping over $50</span><span>Made by hand in small batches</span><span>30-day returns</span></div>
+  <header class="head"><nav><a>Shop</a><a>Mugs</a><a>Paper</a><a>Bags</a></nav><div class="mark">Kiln &amp; Paper</div><div class="right"><a>Our workshop</a><a>Search</a><a>Bag (0)</a></div></header>
+  <div class="split"><div class="txt"><h1>Mugs with a little weight to them</h1><p>Thrown on the wheel, glazed in small batches, sent out wrapped in paper from the same studio.</p><a class="btn">Shop mugs</a></div><img src="https://images.unsplash.com/photo-1590605095243-072811dbe64c?w=1400&q=75&auto=format&fit=crop" alt="Hands holding a freshly thrown clay pot"></div>
+  <div class="band"><h2>New this month</h2><p>Three things we kept reaching for all autumn: a heavier mug, a notebook that lies flat, and a bag big enough for both.</p></div>
+  <div class="products"><div class="grid">
+    <a class="card"><div class="ph"><img src="https://images.unsplash.com/photo-1495100497150-fe209c585f50?w=900&q=75&auto=format&fit=crop" alt="White stoneware mug on a wooden table"></div><div class="meta"><h3>Stoneware mug</h3><span class="price">$18</span></div></a>
+    <a class="card"><div class="ph"><img src="https://images.unsplash.com/photo-1606997875311-857add95bca0?w=900&q=75&auto=format&fit=crop" alt="Open notebook on a wooden tray"></div><div class="meta"><h3>Dot-grid notebook</h3><span class="price">$12.50</span></div></a>
+    <a class="card"><div class="ph"><img src="https://images.unsplash.com/photo-1630381260512-e3fe55c11973?w=900&q=75&auto=format&fit=crop" alt="Person holding a canvas tote"></div><div class="meta"><h3>Canvas tote</h3><span class="price">$24</span></div></a>
+  </div></div>
+  <div class="story"><div class="ph"><img src="https://images.unsplash.com/photo-1595351298020-038700609878?w=1400&q=75&auto=format&fit=crop" alt="Potter's wheel with tools"></div><div class="txt"><h2>One wheel, two people</h2><p class="price">We make everything in a small studio and ship twice a week. When a batch sells out, the next one takes about three weeks.</p><a class="btn" style="margin-top:20px">Visit the workshop</a></div></div>
+  <footer class="foot"><div><div class="mark">Kiln &amp; Paper</div><p class="demo-note">Fictional demo shop for jigkit. Names, products and policies are made up.</p></div><div><h4>Shop</h4><p>Mugs</p><p>Paper</p><p>Bags</p></div><div><h4>Help</h4><p>Shipping</p><p>Returns</p><p>Contact</p></div><div><h4>Legal</h4><p>Privacy policy</p><p>Terms of use</p></div></footer>
+</section>
+
+<!-- ============ D3 ============ -->
+<div class="label">D3 · Mixed <span>Dilling 구조 + Coutumes 의 굵은 겨자색 글자를 제목·카테고리에만</span></div>
+<section class="draft d3">
+  <div class="util"><span>Free shipping over $50</span><span>Made by hand in small batches</span><span>30-day returns</span></div>
+  <header class="head"><nav><a>Shop</a><a>Mugs</a><a>Paper</a><a>Bags</a></nav><div class="mark">Kiln &amp; Paper</div><div class="right"><a>Our workshop</a><a>Search</a><a>Bag (0)</a></div></header>
+  <div class="hero"><img src="https://images.unsplash.com/photo-1607556671927-78a6605e290b?w=1800&q=75&auto=format&fit=crop" alt="Hands shaping a bowl on a potter's wheel"><div class="txt"><h1>Autumn<br>batch</h1><p>Forty mugs, a new notebook and the bag we carry them in.</p></div></div>
+  <div class="statement"><p>Thrown, trimmed and glazed by hand in one small workshop. When a batch is gone, it is gone.</p></div>
+  <div class="cats">
+    <a><img src="https://images.unsplash.com/photo-1766848482243-4379ac576b1d?w=900&q=75&auto=format&fit=crop" alt=""><span>Mugs</span></a>
+    <a><img src="https://images.unsplash.com/photo-1606997875311-857add95bca0?w=900&q=75&auto=format&fit=crop" alt=""><span>Paper</span></a>
+    <a><img src="https://images.unsplash.com/photo-1630381260512-e3fe55c11973?w=900&q=75&auto=format&fit=crop" alt=""><span>Bags</span></a>
+    <a><img src="https://images.unsplash.com/photo-1589051088132-06f36a22012a?w=900&q=75&auto=format&fit=crop" alt=""><span>Studio</span></a>
+  </div>
+  <div class="products"><div class="top"><h2>In the batch</h2><a class="price" style="text-decoration:underline">See everything</a></div>
+    <div class="grid">
+      <a><div class="ph"><img src="https://images.unsplash.com/photo-1495100497150-fe209c585f50?w=900&q=75&auto=format&fit=crop" alt="White stoneware mug"></div><h3>Stoneware mug</h3><div class="price">$18</div></a>
+      <a><div class="ph"><img src="https://images.unsplash.com/photo-1591195852468-03a01d1375d6?w=900&q=75&auto=format&fit=crop" alt="Open dot-grid notebook"></div><h3>Dot-grid notebook</h3><div class="price">$12.50</div></a>
+      <a><div class="ph"><img src="https://images.unsplash.com/photo-1574365569389-a10d488ca3fb?w=900&q=75&auto=format&fit=crop" alt="Canvas tote bag"></div><h3>Canvas tote</h3><div class="price">$24</div></a>
+    </div></div>
+  <footer class="foot"><div><div class="mark">Kiln &amp; Paper</div><p class="demo-note">Fictional demo shop for jigkit. Names, products and policies are made up.</p></div><div><h4>Shop</h4><p>Mugs</p><p>Paper</p><p>Bags</p></div><div><h4>Help</h4><p>Shipping</p><p>Returns</p><p>Contact</p></div><div><h4>Legal</h4><p>Privacy policy</p><p>Terms of use</p></div></footer>
+</section>
+
+<!-- ============ D4 ============ -->
+<div class="label">D4 · Loud <span>Coutumes 쪽 — 사진 두 장 분할 위 거대한 겨자색 제목, 잡지 같은 구성</span></div>
+<section class="draft d4"><div class="wrap">
+  <header class="head"><nav><a>Shop</a><a>Mugs</a><a>Paper</a><a>Bags</a></nav><div class="mark">Kiln &amp; Paper</div><div class="right"><a>Our workshop</a><a>Search</a><a>Bag (0)</a></div></header>
+  <div class="hero"><img src="https://images.unsplash.com/photo-1784652587169-6b3933829d22?w=1200&q=75&auto=format&fit=crop" alt="Glazed stoneware mugs in sunlight"><img src="https://images.unsplash.com/photo-1590605095243-072811dbe64c?w=1200&q=75&auto=format&fit=crop" alt="Hands holding a clay pot"><h1>Autumn batch</h1></div>
+  <div class="statement"><p>Heavier mugs, a notebook that lies flat, a bag for both. Made by hand, a few at a time.</p><a>See the whole batch</a></div>
+  <div class="cats">
+    <a><img src="https://images.unsplash.com/photo-1495100497150-fe209c585f50?w=900&q=75&auto=format&fit=crop" alt=""><span>Mugs</span></a>
+    <a><img src="https://images.unsplash.com/photo-1606997875311-857add95bca0?w=900&q=75&auto=format&fit=crop" alt=""><span>Paper</span></a>
+    <a><img src="https://images.unsplash.com/photo-1630381260512-e3fe55c11973?w=900&q=75&auto=format&fit=crop" alt=""><span>Bags</span></a>
+    <a><img src="https://images.unsplash.com/photo-1766848482243-4379ac576b1d?w=900&q=75&auto=format&fit=crop" alt=""><span>Seconds</span></a>
+  </div>
+  <div class="duo">
+    <a><img src="https://images.unsplash.com/photo-1790633419069-8eb46e98e6ae?w=1400&q=75&auto=format&fit=crop" alt="Mugs on a wooden shelf"><span>The workshop</span></a>
+    <a><img src="https://images.unsplash.com/photo-1589051088132-06f36a22012a?w=1400&q=75&auto=format&fit=crop" alt="Hands shaping a bowl rim"><span>How a mug is made</span></a>
+  </div>
+  <footer class="foot"><div><div class="mark">Kiln &amp; Paper</div><p class="demo-note">Fictional demo shop for jigkit. Names, products and policies are made up.</p></div><div><h4>Shop</h4><p>Mugs</p><p>Paper</p><p>Bags</p></div><div><h4>Help</h4><p>Shipping</p><p>Returns</p><p>Contact</p></div><div><h4>Legal</h4><p>Privacy policy</p><p>Terms of use</p></div></footer>
+</div></section>
+
+</body>
+</html>

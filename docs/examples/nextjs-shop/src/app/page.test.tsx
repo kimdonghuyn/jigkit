@@ -6,6 +6,6 @@ vi.mock("next/cache", () => ({ cacheLife: () => {} })); // "use cache" only mean
 
 it("lists every product with a link to its page", async () => {
   render(await Home());
-  expect(screen.getByRole("heading", { level: 1, name: "Shop" })).toBeInTheDocument();
+  expect(screen.getByRole("heading", { level: 1, name: "Made slowly, used every day" })).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Stoneware mug" })).toHaveAttribute("href", "/products/mug");
 });

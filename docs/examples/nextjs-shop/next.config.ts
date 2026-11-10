@@ -10,6 +10,11 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  images: {
+    // Product photos come from Unsplash (free licence). Next.js 16 requires the quality allowlist.
+    remotePatterns: [new URL("https://images.unsplash.com/**")],
+    qualities: [75],
+  },
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

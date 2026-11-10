@@ -14,12 +14,12 @@ type Props = { params: Promise<{ id: string }> };
 
 export default function OrderPage({ params }: Props) {
   return (
-    <main className="mx-auto w-full max-w-3xl px-6 py-16">
+    <main className="mx-auto w-full max-w-2xl px-8 py-24 text-center max-sm:px-4">
       <FunnelStep event="purchase.confirmed" />
-      <Suspense fallback={<p className="text-zinc-600">Loading…</p>}>
+      <Suspense fallback={<p className="text-muted">Loading…</p>}>
         <OrderSummary params={params} />
       </Suspense>
-      <Link href="/" className="mt-8 inline-block underline">
+      <Link href="/" className="mt-10 inline-block border border-ink px-6 py-3 text-sm">
         Keep shopping
       </Link>
     </main>
@@ -33,11 +33,12 @@ async function OrderSummary({ params }: Props) {
   if (!order) notFound();
   return (
     <>
-      <h1 className="text-3xl font-semibold tracking-tight">Order #{order.id}</h1>
+      <p className="font-serif text-2xl font-light text-muted">Thank you</p>
+      <h1 className="mt-2 font-serif text-[44px] leading-none font-light">Order #{order.id}</h1>
       <p className="mt-6">
         {order.quantity} × {findProduct(order.productId)?.name} — {formatPrice(order.totalCents)}
       </p>
-      <p className="mt-2 text-zinc-600">A confirmation email is on its way.</p>
+      <p className="mt-2 text-sm text-muted">A confirmation email is on its way. It ships within two working days.</p>
     </>
   );
 }

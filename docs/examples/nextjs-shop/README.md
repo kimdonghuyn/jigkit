@@ -32,3 +32,19 @@ no security headers, generator text on the page. After the files above (`src/lib
 (`noindex`, disallowed in robots.txt) and are not checked for search.
 
 Without `SITE_URL`, `launch` rejects: every canonical, share and sitemap link would point to localhost.
+
+## Design (2026-11-10)
+
+The first version passed every check and still looked bare: the checks read what search engines see,
+not what people see. The design step was then run as jigkit now does it:
+
+1. **Candidates** — 12 live shops gathered from Land-book's e-commerce category
+   (`references/candidates/purchase.json`), shown as a numbered board.
+2. **Pick** — the owner picked 8 (Dilling) and 9 (Coutumes), then, after seeing blended drafts,
+   chose one look: "8번쪽이엿어" (`references/purchase.md`). Lesson now in the design skill: one
+   reference sets the look; others lend parts. Blending two opposite looks belongs to neither.
+3. **Drafts** — four drafts on a spectrum (`design/drafts.html`); D1 "Quiet" is the Dilling look.
+4. **Build** — D1 applied to all four screens: Newsreader + Instrument Sans, cream palette,
+   full-bleed photography (Unsplash, free licence) with `next/image`, mobile navigation.
+   `done` and `launch` approved; the changed home heading in `page.test.tsx` was shown by `done` as a
+   `~ changed-expectation` notice, as intended.

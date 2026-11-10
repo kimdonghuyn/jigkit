@@ -1,0 +1,26 @@
+@import "tailwindcss";
+
+/* Look: draft D1 ("Quiet"), after the owner's pick — Dilling (references/purchase.md). */
+:root {
+  --cream: #f5f1ea;
+  --paper: #fbf9f5;
+  --ink: #1d1a17;
+  --muted: #6f675f;
+  --line: #e2dbd1;
+}
+
+@theme inline {
+  --color-cream: var(--cream);
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --font-sans: var(--font-instrument-sans);
+  --font-serif: var(--font-newsreader);
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-instrument-sans), system-ui, sans-serif;
+}
