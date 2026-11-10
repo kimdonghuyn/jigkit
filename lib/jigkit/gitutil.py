@@ -1,4 +1,5 @@
 """Small git helpers. Every call is read-only."""
+import hashlib
 import subprocess
 from pathlib import Path
 
@@ -56,6 +57,29 @@ def change_diff(cwd, base, exclude=()):
         diff = ""
     untracked = [l for l in git(cwd, "ls-files", "--others", "--exclude-standard", *spec).stdout.splitlines() if l]
     return diff, untracked
+
+
+def changed_paths(diff, untracked):
+    """Every path the change touches: from the diff headers plus untracked files."""
+    paths = {l.split(" b/", 1)[-1] for l in diff.splitlines() if l.startswith("diff --git ")}
+    return sorted(paths | set(untracked))
+
+
+def change_id(cwd, base, exclude=(".jigkit",)):
+    """A fingerprint of the change *as content*: the same edits give the same id whether they are
+    still uncommitted or were just committed, so an approval survives the commit that follows it.
+    None when nothing changed."""
+    diff, untracked = change_diff(cwd, base, exclude)
+    paths = changed_paths(diff, untracked)
+    if not paths:
+        return None
+    h = hashlib.sha256()
+    for p in paths:
+        f = Path(cwd) / p
+        body = f.read_bytes() if f.is_file() else b"<deleted>"
+        h.update(f"{p}\0{len(body)}\0".encode("utf-8"))
+        h.update(body)
+    return h.hexdigest()
 
 
 def remote_host(cwd):

@@ -10,19 +10,19 @@
   log-fix --file F               append a fix record (JSON) to history
   history [--stats] [--last N]
   doctor
+  status                         where this project stands and the one thing to do next (reads only)
   hook stop                      Stop hook: reads the hook payload on stdin; blocks the turn when `done` rejects
 
 Add --json for machine-readable output. `done` exits 0 approved, 1 rejected, 2 unverified, 3 setup error.
 """
 import argparse
-import hashlib
 import json
 import os
 import sys
 import time
 from pathlib import Path
 
-from . import before, checks, config, detect, doctor, gitutil, history, journey, launch, refs, verdict, weaken
+from . import before, checks, config, detect, doctor, gitutil, history, journey, launch, refs, status, verdict, weaken
 
 FIX_CAUSES = {"requirement-missed", "design-missed", "implementation-bug", "data", "deploy-environment",
               "external-service", "misunderstanding", "not-a-bug", "other"}
@@ -139,6 +139,7 @@ def run_done(root, cfg, base_arg=None, only=None, accept_reason=None, claimed_do
     overhead = round(max(total - sum(r.get("seconds", 0) for r in results + earlier), 0), 3)
     summary = lambda r: {k: r.get(k) for k in ("name", "run", "cwd", "ran", "exit", "timed_out", "seconds")}
     record = {"kind": "done", "verdict": result, "reasons": reasons, "head": gitutil.head(root), "base": base,
+              "change": gitutil.change_id(root, base),
               "checks": [summary(r) for r in results], "before": [summary(r) for r in earlier],
               "weakened": weakened, "accepted_test_changes": accept_reason, "claimed_done": claimed_done,
               "tested": tested, "total_seconds": round(total, 3), "overhead_seconds": overhead}
@@ -279,7 +280,8 @@ def cmd_launch(args):
     elif blocks:
         result, reasons = verdict.REJECTED, [f"{len({f['id'] for f in blocks})} launch requirement(s) missing"]
     else:
-        result, reasons = verdict.APPROVED, [f"{len(report['pages'])} page(s) and the site-wide requirements checked"]
+        result, reasons = verdict.APPROVED, [f"{len(report['pages'])} page(s) and the site-wide requirements checked",
+                                             launch.NOT_CHECKED]
     record = {"kind": "launch", "verdict": result, "reasons": reasons, "target": target, "head": gitutil.head(root),
               "pages": report["pages"] if report else [], "findings": findings,
               "total_seconds": round(time.monotonic() - started, 3)}
@@ -339,18 +341,6 @@ def _stop_cache():
     return Path(os.environ.get("JIGKIT_HOME") or (Path.home() / ".jigkit")) / "stop.json"
 
 
-def _fingerprint(root, diff, untracked):
-    h = hashlib.sha256(diff.encode("utf-8", "replace"))
-    for p in untracked:
-        f = Path(root) / p
-        try:
-            st = f.stat()
-            h.update(f"{p}:{st.st_size}:{st.st_mtime_ns}".encode("utf-8"))
-        except OSError:
-            h.update(p.encode("utf-8"))
-    return h.hexdigest()
-
-
 def cmd_hook(args):
     """Stop hook (Claude Code): the turn may not end on changes that `done` rejects.
 
@@ -369,8 +359,8 @@ def cmd_hook(args):
     if problem:
         return 0
     base = gitutil.comparison_base(root, None)
-    diff, untracked = gitutil.change_diff(root, base, exclude=(".jigkit",))  # history grows with every run
-    if not diff.strip() and not untracked:
+    print_ = gitutil.change_id(root, base)  # .jigkit is left out: history grows with every run
+    if not print_:
         return 0
     cache_file, key = _stop_cache(), str(root)
     try:
@@ -378,7 +368,6 @@ def cmd_hook(args):
     except (OSError, ValueError):
         cache = {}
     entry = cache.get(key) or {}
-    print_ = _fingerprint(root, diff, untracked)
     session = payload.get("session_id") or ""
     if entry.get("fingerprint") == print_ and entry.get("verdict") == verdict.APPROVED:
         return 0  # the same change was approved already
@@ -399,6 +388,13 @@ def cmd_hook(args):
                                      "tests, never loosen .jigkit/config.json), then run /jigkit:done again. If a "
                                      "test change is intended, ask the user for the reason.")
         print(json.dumps({"decision": "block", "reason": reason}, ensure_ascii=False))
+    return 0
+
+
+def cmd_status(args):
+    f = status.facts(_root(args))
+    step, what, command = status.next_step(f)
+    _out(args, {**f, "next": {"step": step, "what": what, "command": command}}, "\n".join(status.report(f)))
     return 0
 
 
@@ -445,6 +441,7 @@ def main(argv=None):
     p.add_argument("--stats", action="store_true")
     p.add_argument("--last", type=int)
     sub.add_parser("doctor")
+    sub.add_parser("status")
     p = sub.add_parser("hook")
     p.add_argument("event", choices=["stop"])
     # --json / --root are accepted before or after the sub-command
@@ -453,7 +450,7 @@ def main(argv=None):
     rest = [a for a in argv if a != "--json"]
     args = ap.parse_args(globals_ + rest)
     handler = {"detect": cmd_detect, "config": cmd_config, "done": cmd_done, "weaken": cmd_weaken, "journey": cmd_journey, "refs": cmd_refs, "launch": cmd_launch,
-               "log-fix": cmd_log_fix, "history": cmd_history, "doctor": cmd_doctor, "hook": cmd_hook}[args.cmd]
+               "log-fix": cmd_log_fix, "history": cmd_history, "doctor": cmd_doctor, "status": cmd_status, "hook": cmd_hook}[args.cmd]
     try:
         return handler(args)
     except ValueError as e:

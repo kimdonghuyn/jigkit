@@ -70,11 +70,13 @@ class DoneCommand(unittest.TestCase):
     def test_approved_and_recorded(self):
         d = repo(self)
         config(d, [{"name": "test", "run": PY_OK}])
+        write(d, {"app.py": "x = 1\n"})
         code, out = jk(d, "done", "--claimed-done")
         self.assertEqual(code, 0, out)
         self.assertIn("APPROVED", out)
         rec = history.read(d)[-1]
         self.assertEqual((rec["kind"], rec["verdict"], rec["claimed_done"]), ("done", "approved", True))
+        self.assertTrue(rec["change"])  # the approved content, so a later status knows what was approved
         self.assertGreaterEqual(rec["overhead_seconds"], 0)
 
     def test_failing_check_is_rejected_with_its_output(self):

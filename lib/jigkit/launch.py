@@ -28,6 +28,9 @@ from . import config
 
 
 MAX_PAGES = 50
+# Said with every approval, so "approved" is never read as "the site is good".
+NOT_CHECKED = ("not checked: how the pages look (contrast, phone layout, small text, broken images), how fast they "
+               "load, accessibility beyond alt text, or anything behind a login")
 NOT_FOUND_PATH = "/jigkit-launch-check-missing-page"
 LOCAL_HOSTS = {"localhost", "127.0.0.1", "0.0.0.0", "::1", "[::1]"}
 # Text left over from a generator or a template: shipping it looks unfinished to people and search engines.

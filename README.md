@@ -30,10 +30,11 @@ If a rule can be code, it is code. A model's answer is checked by code before it
 
 | Command | What it does |
 |---|---|
+| `/jigkit:start` | The front door: where this project stands and the one thing to do next, with its command. Reads only |
 | `/jigkit:setup` | Detects your stack, test/build/lint commands and how you deploy, then saves them to `.jigkit/config` so everyone runs the same checks |
 | `/jigkit:done` | Runs the real checks on the current change, runs the tests *as they were before* against the new code, flags weakened tests, checks user journeys, and returns approved / rejected / unverified |
 | `/jigkit:design` | Journey first (steps, screens, when each piece of data is needed), then real reference screens you pick for every step — checked as code: every screen covered, at least two products, no copying one app |
-| `/jigkit:launch` | Builds and starts your site, then checks what people, search engines and link previews see: titles and descriptions, share image, sitemap, robots.txt, 404, icon, security headers, privacy policy and terms. Works on the live address too |
+| `/jigkit:launch` | Builds and starts your site, then checks what people, search engines and link previews see: titles and descriptions, share image, sitemap, robots.txt, 404, icon, security headers, privacy policy and terms. Works on the live address too. Every approval says what it did **not** check (how pages look, speed, anything behind a login) |
 | `/jigkit:fix` | Paste a request from anywhere → clarity check → fix spec → fix → `done` gate → reply draft |
 | `/jigkit:doctor` | Checks python3, git, gh and whether your installed jigkit is the latest |
 

@@ -17,7 +17,7 @@ It builds the site, starts it on a free port, reads it like a search engine woul
 
 ## After the run
 
-1. **APPROVED** — say it is ready for launch from the checks' point of view, and mention any `~` lines as optional improvements.
+1. **APPROVED** — say it is ready for launch **from the checks' point of view only**, and repeat the `not checked:` line in the user's words: nobody has looked at how the pages look, load or behave. Mention any `~` lines as optional improvements.
 2. **REJECTED** — list each `✗` line as one short sentence: what is missing and why it matters (from `why`). Then offer to fix them all, and do it:
    - Titles, descriptions, share previews: one title and description per public page. In a jigkit Next.js project use `pageMetadata()` from `src/lib/site.ts`; site name, description and address live in `site`.
    - Sitemap and robots: `src/app/sitemap.ts` lists every public page; pages that belong to one visitor (checkout, account, orders) use `privateMetadata()` and go in `disallow` in `src/app/robots.ts`.

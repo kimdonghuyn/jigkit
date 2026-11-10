@@ -51,6 +51,8 @@ python3 -m unittest discover -s tests     # 112개 통과해야 정상 (Homebrew
 | 저니 검사 (`jk journey`, `done` 의 journey 줄, 단계 삭제 차단) | 완료, 테스트 16개 | `lib/jigkit/journey.py`, `tests/test_journey.py` |
 | Next.js 시작 구조 + 기본 저니(first-visit) | 빈 상태(`.next` 삭제)에서 **APPROVED** (journey, test, typecheck, lint, build, e2e) | `lib/jigkit/stacks/templates/nextjs/` |
 | 쇼핑 저니 예제 | 빈 상태에서 **APPROVED**, e2e 3회 반복 통과, 일부러 깨면 journey·e2e 둘 다 거절 | `docs/examples/nextjs-shop/` |
+| 정문 `/jigkit:start` (`jk status`): 설정·저니·레퍼런스·마지막 done/launch·변경 여부를 읽고 다음 할 일 하나를 명령과 함께. 승인은 변경 **내용** 해시(`change`)에 묶여 커밋해도 유지. 웹이 아닌 프로젝트는 저니·launch 를 묻지 않음 | 완료 (2026-11-10 밤), 테스트 7개. 맨 `/jigkit` 은 플러그인 명령 규칙상 불가능해서 `start` | `lib/jigkit/status.py`, `skills/start/` |
+| `launch` 승인 범위 정직 표시 (안 본 것을 매번 출력) | 완료 | `launch.NOT_CHECKED` |
 | 설치 길: README 설치 명령 수정(검증됨: 임시 HOME 에서 marketplace add + install 성공, hooks.json 캐시에 포함), `doctor` 가 Node 확인·OS 별 설치 안내, 비개발자용 "처음이라면" 절 | 완료 (2026-11-10 밤). 남은 것: **저장소 공개 전환은 사용자가 결정** — 공개 전까지는 아무도 설치 못 함 | `README*.md`, `lib/jigkit/doctor.py`, `skills/doctor/SKILL.md` |
 | 자동 `done` 훅 (Stop) | 완료 (2026-11-10 밤, 개인 노트북), 테스트 5개. 변경 없음·설정 없음이면 조용, 승인된 변경은 재실행 안 함, 세션당 연속 3회까지 차단 | `hooks/hooks.json`, `cli.py cmd_hook`, `tests/test_hook.py` |
 | `done` 의 "바꾸기 전 테스트를 새 코드에" 실행 검사 (`tests-made-green`) | 완료, 테스트 7개. 패턴이 못 잡던 꼼수 5종(try/except·동어반복·mock·조기 return·허용 오차)과 "기대값 변경+소스 한 줄" 모두 거절 확인 | `lib/jigkit/before.py`, `tests/test_before.py` |
@@ -75,7 +77,7 @@ python3 -m unittest discover -s tests     # 112개 통과해야 정상 (Homebrew
    - 화면 품질 검사(브라우저): 대비, 휴대폰 가로 넘침, 작은 글자·버튼, 깨진 이미지.
    - 쇼핑 예제는 지어낸 상점임을 계속 표시. 실제 아이디어로 시작 인터뷰 시험은 사용자와 함께.
 1. ~~`/jigkit:launch`~~ 완료 (2026-11-10). 남은 것: 성능(Core Web Vitals)·접근성 자동 검사(브라우저 필요), sitemap 에서 공개 페이지를 빼서 통과시키는 우회 감지.
-2. ~~자동 `done` 훅~~ 완료 (2026-11-10). 남은 것: 정문 `/jigkit`.
+2. ~~자동 `done` 훅, 정문~~ 완료 (2026-11-10).
 3. 시작 인터뷰(제품 정의서) + 정해진 길의 `jk new` (Next.js + DB + 로그인 + 메일 + 배포 설정). 실패하면 어느 단계인지 보여 주고 종료 코드 3.
 4. 배포 안내, 쉬운 말 모드(`done` 의 약해진 테스트 설명·추천 답), 구조 규칙 코드화.
 5. 기존 스킬 수정(setup·fix·doctor·design·설명 문구), README 설치 명령 수정, 로드맵 재작성.
