@@ -55,19 +55,26 @@ jigkit 은 Claude Code **Stop 훅**을 함께 설치합니다. 어시스턴트�
 
 ## 설치
 
-Claude Code 에서:
+Claude Code 에서 두 줄:
 
 ```
-/plugin install jigkit --marketplace kimdonghuyn/jigkit
+/plugin marketplace add kimdonghuyn/jigkit
+/plugin install jigkit@jigkit
 ```
 
-Claude Code 를 다시 시작한 뒤 `/jigkit:doctor` 를 실행합니다.
+Claude Code 를 다시 시작한 뒤 `/jigkit:doctor` 를 실행합니다. 아래 항목을 전부 확인하고, 없는 것은 내 운영체제에서 어떻게 설치하는지 알려 줍니다.
 
 ## 필요한 것
 
 - [Claude Code](https://code.claude.com)
-- git, Python 3.9 이상 — `python3`(맥에 기본 설치) 또는 `python`. `pip install` 없음
+- **git** — 맥은 `xcode-select --install`, Windows 는 [git-scm.com](https://git-scm.com)
+- **Python 3.9 이상** — 맥에는 이미 있습니다(`python3`). Windows 는 [python.org](https://python.org) 에서 받고 "Add python.exe to PATH" 를 체크. jigkit 은 `pip install` 을 하지 않습니다
+- **Node.js 20 이상** — 웹 프로젝트용. [nodejs.org](https://nodejs.org) 의 LTS 설치 파일
 - 맥·리눅스·Windows 를 CI 에서 검사합니다
+
+### 이런 걸 설치해 본 적이 없다면
+
+Node.js → git → Python(Windows 만) → Claude Code 순서로 설치합니다. 전부 보통의 설치 프로그램입니다. 네 개가 들어가면 빈 폴더에서 Claude Code 를 열고 위 두 줄을 실행하고, 다시 시작한 뒤 `/jigkit:doctor` 를 돌리면 아직 빠진 것을 알려 줍니다. jigkit 은 묻지 않고 설치하는 일이 없습니다.
 
 ## 라이선스
 

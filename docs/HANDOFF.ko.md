@@ -51,6 +51,7 @@ python3 -m unittest discover -s tests     # 112개 통과해야 정상 (Homebrew
 | 저니 검사 (`jk journey`, `done` 의 journey 줄, 단계 삭제 차단) | 완료, 테스트 16개 | `lib/jigkit/journey.py`, `tests/test_journey.py` |
 | Next.js 시작 구조 + 기본 저니(first-visit) | 빈 상태(`.next` 삭제)에서 **APPROVED** (journey, test, typecheck, lint, build, e2e) | `lib/jigkit/stacks/templates/nextjs/` |
 | 쇼핑 저니 예제 | 빈 상태에서 **APPROVED**, e2e 3회 반복 통과, 일부러 깨면 journey·e2e 둘 다 거절 | `docs/examples/nextjs-shop/` |
+| 설치 길: README 설치 명령 수정(검증됨: 임시 HOME 에서 marketplace add + install 성공, hooks.json 캐시에 포함), `doctor` 가 Node 확인·OS 별 설치 안내, 비개발자용 "처음이라면" 절 | 완료 (2026-11-10 밤). 남은 것: **저장소 공개 전환은 사용자가 결정** — 공개 전까지는 아무도 설치 못 함 | `README*.md`, `lib/jigkit/doctor.py`, `skills/doctor/SKILL.md` |
 | 자동 `done` 훅 (Stop) | 완료 (2026-11-10 밤, 개인 노트북), 테스트 5개. 변경 없음·설정 없음이면 조용, 승인된 변경은 재실행 안 함, 세션당 연속 3회까지 차단 | `hooks/hooks.json`, `cli.py cmd_hook`, `tests/test_hook.py` |
 | `done` 의 "바꾸기 전 테스트를 새 코드에" 실행 검사 (`tests-made-green`) | 완료, 테스트 7개. 패턴이 못 잡던 꼼수 5종(try/except·동어반복·mock·조기 return·허용 오차)과 "기대값 변경+소스 한 줄" 모두 거절 확인 | `lib/jigkit/before.py`, `tests/test_before.py` |
 | `jk new` 코드와 `/jigkit:new` 스킬 | **아직 없음.** | |
@@ -80,6 +81,8 @@ python3 -m unittest discover -s tests     # 112개 통과해야 정상 (Homebrew
 5. 기존 스킬 수정(setup·fix·doctor·design·설명 문구), README 설치 명령 수정, 로드맵 재작성.
 6. 스킬 eval, E3(같은 품질)·E4(실태 조사) 실험.
 7. P1 운영 → P2 확장(설계도, 다른 스택, 디자인 시안).
+
+~~6번 중 설치 길 정리~~ 완료 (2026-11-10). 공개 전환만 남음.
 
 ## 조사 결과 (2026-11-09 기준 최신 버전)
 

@@ -50,6 +50,16 @@ class Readmes(unittest.TestCase):
         self.assertIn("README.ko.md", en)
         self.assertIn("README.md", ko)
 
+    def test_install_commands_exist_and_match(self):
+        """`/plugin install jigkit --marketplace …` once shipped in the README; that option does not exist."""
+        en = (ROOT / "README.md").read_text(encoding="utf-8")
+        ko = (ROOT / "README.ko.md").read_text(encoding="utf-8")
+        install = lambda text: re.findall(r"^/plugin .*$", text, re.M)
+        self.assertEqual(install(en), ["/plugin marketplace add kimdonghuyn/jigkit", "/plugin install jigkit@jigkit"])
+        self.assertEqual(install(en), install(ko))
+        market = load(".claude-plugin/marketplace.json")
+        self.assertEqual(market["name"], "jigkit", "the install command names the marketplace: jigkit@<marketplace>")
+
 
 class NoOrganisationData(unittest.TestCase):
     """The repository will be public. Company names, internal hosts and chat IDs must never be committed."""

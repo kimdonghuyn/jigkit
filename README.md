@@ -55,19 +55,26 @@ See [docs/ROADMAP.md](docs/ROADMAP.md) for what comes after (multi-project statu
 
 ## Install
 
-In Claude Code:
+In Claude Code, two commands:
 
 ```
-/plugin install jigkit --marketplace kimdonghuyn/jigkit
+/plugin marketplace add kimdonghuyn/jigkit
+/plugin install jigkit@jigkit
 ```
 
-Restart Claude Code, then run `/jigkit:doctor`.
+Restart Claude Code, then run `/jigkit:doctor`. It checks everything below and, for anything missing, tells you how to get it on your operating system.
 
-## Requirements
+## What you need
 
 - [Claude Code](https://code.claude.com)
-- git, and Python 3.9+ as `python3` (preinstalled on macOS) or `python` — no `pip install`
+- **git** — on macOS, run `xcode-select --install`; on Windows, [git-scm.com](https://git-scm.com)
+- **Python 3.9 or newer** — macOS has it already (`python3`); on Windows, [python.org](https://python.org) and tick "Add python.exe to PATH". jigkit never runs `pip install`
+- **Node.js 20 or newer** — for web projects: the LTS installer from [nodejs.org](https://nodejs.org)
 - macOS, Linux and Windows are tested in CI
+
+### Never installed any of this before?
+
+Install them in this order: Node.js, git, Python (Windows only), then Claude Code. Each one is a normal installer. When all four are in, open Claude Code in an empty folder, run the two install commands above, restart, and run `/jigkit:doctor` — it will tell you if anything is still missing. jigkit itself installs nothing without asking.
 
 ## License
 

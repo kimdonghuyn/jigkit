@@ -184,7 +184,18 @@ class SetupAndHistory(unittest.TestCase):
         d = repo(self)
         code, out = jk(d, "doctor")
         self.assertIn("python", out)
+        self.assertIn("node", out)
         self.assertIn("setup", out)
+
+    def test_doctor_tells_each_os_how_to_install(self):
+        from jigkit import doctor
+        self.assertIn("winget", doctor.install_hint("node", "win32"))
+        self.assertIn("nodejs.org", doctor.install_hint("node", "darwin"))
+        self.assertIn("xcode-select", doctor.install_hint("git", "darwin"))
+        self.assertIn("apt", doctor.install_hint("python", "linux"))
+        for tool in doctor.INSTALL:
+            for platform in ("darwin", "win32", "linux"):
+                self.assertTrue(doctor.install_hint(tool, platform))
 
 
 if __name__ == "__main__":

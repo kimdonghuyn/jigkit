@@ -1,6 +1,8 @@
 """Check that this machine and this repository are ready for jigkit."""
 import base64
 import json
+import os
+import re
 import shutil
 import subprocess
 import sys
@@ -11,6 +13,27 @@ from .history import read as read_history
 
 PLUGIN_JSON = Path(__file__).resolve().parents[2] / ".claude-plugin" / "plugin.json"
 REPO = "kimdonghuyn/jigkit"
+NODE_MIN = 20  # Next.js 16 needs Node 20.9+
+
+# How to get each tool, per operating system, for someone who has never installed one. The assistant
+# shows the line; it runs nothing without the person's go-ahead.
+INSTALL = {
+    "git": {"darwin": "run: xcode-select --install  (installs git; macOS asks to confirm)",
+            "win32": "run: winget install --id Git.Git -e  — or download from https://git-scm.com",
+            "linux": "run: sudo apt install git  (Debian/Ubuntu) or your distribution's package manager"},
+    "python": {"darwin": "macOS already has python3 — if this line shows, run: xcode-select --install",
+               "win32": "run: winget install --id Python.Python.3.12 -e  — or download from https://python.org and tick \"Add python.exe to PATH\"",
+               "linux": "run: sudo apt install python3  (Debian/Ubuntu)"},
+    "node": {"darwin": "download the LTS installer from https://nodejs.org  (or: brew install node)",
+             "win32": "run: winget install --id OpenJS.NodeJS.LTS -e  — or download the LTS installer from https://nodejs.org",
+             "linux": "download from https://nodejs.org, or: sudo apt install nodejs npm"},
+}
+
+
+def install_hint(tool, platform=None):
+    platform = platform or sys.platform
+    key = "darwin" if platform == "darwin" else "win32" if platform.startswith("win") else "linux"
+    return INSTALL[tool][key]
 
 
 def _run(*cmd, timeout=15):
@@ -52,9 +75,18 @@ def run(cwd="."):
 
     v = sys.version_info
     add("python", "ok" if v >= (3, 9) else "fail", f"{v.major}.{v.minor}.{v.micro}",
-        "" if v >= (3, 9) else "install Python 3.9 or newer")
+        "" if v >= (3, 9) else f"Python 3.9 or newer is needed — {install_hint('python')}")
     code, out = _run("git", "--version") if shutil.which("git") else (None, "not found")
-    add("git", "ok" if code == 0 else "fail", out.replace("git version ", ""), "" if code == 0 else "install git")
+    add("git", "ok" if code == 0 else "fail", out.replace("git version ", ""), "" if code == 0 else install_hint("git"))
+    node = shutil.which("node")
+    code, out = _run(node, "--version") if node else (None, "not found")
+    major = int(m.group(1)) if code == 0 and (m := re.match(r"v?(\d+)", out)) else None
+    if major is None:
+        add("node", "warn", "not found", f"needed for web projects (Next.js) — {install_hint('node')}")
+    elif major < NODE_MIN:
+        add("node", "warn", out, f"Next.js needs Node {NODE_MIN} or newer — {install_hint('node')}")
+    else:
+        add("node", "ok", out)
     if shutil.which("gh"):
         code, _ = _run("gh", "auth", "status")
         add("gh", "ok" if code == 0 else "warn", "logged in" if code == 0 else "not logged in",
@@ -62,7 +94,7 @@ def run(cwd="."):
     else:
         add("gh", "warn", "not found", "optional: install GitHub CLI for update checks and pull requests")
     add("claude", "ok" if shutil.which("claude") else "warn", "found" if shutil.which("claude") else "not on PATH",
-        "" if shutil.which("claude") else "optional: needed later for fast-model judgments and automatic intake")
+        "" if shutil.which("claude") else "install Claude Code: https://code.claude.com")
     mine, latest = installed_version(), latest_version()
     if mine and latest and _vtuple(latest) > _vtuple(mine):
         add("jigkit", "warn", f"{mine} installed, {latest} available", "run: /plugin marketplace update jigkit, then restart")
