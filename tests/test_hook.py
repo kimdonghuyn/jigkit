@@ -65,6 +65,17 @@ class StopHook(unittest.TestCase):
         self.assertIsNone(self.hook(d)[1])
         self.assertEqual(self.hook(d, session="s2")[1]["decision"], "block")  # a new session starts afresh
 
+    def test_projects_do_not_share_a_cache_file(self):
+        # Two sessions in two projects stopped at the same time; with one shared file, one of them lost its
+        # block count (read, modify, write) and was blocked a fourth time.
+        a, b = repo(self), repo(self)
+        for d in (a, b):
+            config(d, [{"name": "test", "run": PY_FAIL}])
+            write(d, {"app.py": "x = 1\n"})
+            self.assertEqual(self.hook(d)[1]["decision"], "block")
+        files = sorted(p.name for p in (self.home / "stop").glob("*.json"))
+        self.assertEqual(len(files), 2)
+
     def test_runs_in_the_payloads_folder_not_the_hooks(self):
         d = repo(self)
         config(d, [{"name": "test", "run": PY_FAIL}])

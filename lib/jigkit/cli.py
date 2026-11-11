@@ -337,8 +337,12 @@ def cmd_history(args):
 STOP_BLOCKS_MAX = 3  # consecutive blocks per session before the turn is allowed to end anyway
 
 
-def _stop_cache():
-    return Path(os.environ.get("JIGKIT_HOME") or (Path.home() / ".jigkit")) / "stop.json"
+def _stop_cache(root):
+    """One file per project. A single shared file was overwritten when sessions in different projects
+    stopped at the same moment (read, modify, write), and a block counter got lost."""
+    import hashlib
+    key = hashlib.sha256(str(root).encode("utf-8")).hexdigest()[:16]
+    return Path(os.environ.get("JIGKIT_HOME") or (Path.home() / ".jigkit")) / "stop" / f"{key}.json"
 
 
 def cmd_hook(args):
@@ -362,12 +366,11 @@ def cmd_hook(args):
     print_ = gitutil.change_id(root, base)  # .jigkit is left out: history grows with every run
     if not print_:
         return 0
-    cache_file, key = _stop_cache(), str(root)
+    cache_file = _stop_cache(root)
     try:
-        cache = json.loads(cache_file.read_text(encoding="utf-8"))
+        entry = json.loads(cache_file.read_text(encoding="utf-8"))
     except (OSError, ValueError):
-        cache = {}
-    entry = cache.get(key) or {}
+        entry = {}
     session = payload.get("session_id") or ""
     if entry.get("fingerprint") == print_ and entry.get("verdict") == verdict.APPROVED:
         return 0  # the same change was approved already
@@ -376,10 +379,11 @@ def cmd_hook(args):
         return 0
     result, record, lines = run_done(root, cfg, claimed_done=True, trigger="stop-hook")
     blocked = result == verdict.REJECTED
-    cache[key] = {"fingerprint": print_, "verdict": result, "session": session, "blocks": blocks + 1 if blocked else 0}
+    entry = {"root": str(root), "fingerprint": print_, "verdict": result, "session": session,
+             "blocks": blocks + 1 if blocked else 0}
     try:
         cache_file.parent.mkdir(parents=True, exist_ok=True)
-        cache_file.write_text(json.dumps(cache), encoding="utf-8")
+        cache_file.write_text(json.dumps(entry), encoding="utf-8")
     except OSError:
         pass
     if blocked:
