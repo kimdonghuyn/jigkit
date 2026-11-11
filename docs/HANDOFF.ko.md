@@ -19,7 +19,10 @@ python3 -m unittest discover -s tests     # 112개 통과해야 정상 (Homebrew
   - ② 디자인 단계
   - ③ 기능별 설계도: 로그인, 결제 같은 기능마다 그 스택에 맞는 구조와 테스트.
 - **목표 (2026-11-10 재확인):** 개발도 출시도 모르는 사람이 해도 같은 높은 품질로 출시하고 계속 운영되는 제작 틀. 점검 결과는 `docs/AUDIT.ko.md`.
-- **정해진 길 하나 먼저 (2026-11-10):** Next.js 한 길을 출시·운영까지 완성한 뒤 FastAPI·Spring Boot·웹 게임을 더한다(이전 "4개 동시" 결정을 바꿈). 비개발자에게 스택을 묻지 않는다.
+- **서비스에서 환경으로, 보증과 안내를 나눈다 (2026-11-11, 사용자 결정):** 사용자가 "Next.js 만으로 되어 있는 게 문제"라고 함. 목표는 *만들고 싶은 서비스*에서 최적 환경을 고르고, 운영까지 배포하고, 운영 항목을 빼먹지 않고, 관리를 쉽게 하는 것. 그래서:
+  - `plan` 결정표(코드)가 인터뷰 답 → 환경(앱·호스팅·DB·로그인·결제·메일·분석·에러·가동·백업)을 고른다. 사람은 스택 이름을 듣지 않는다.
+  - **ready** = 레시피가 있고 생성→done→launch 승인까지 해 본 것(지금은 Next.js 만). **guided** = 결정표는 골랐지만 레시피 없음 → 어시스턴트가 설정할 수는 있으나 미검증이라고 말한다. guided 를 ready 로 몰래 바꾸지 않는다(앱을 웹으로 바꾸는 식).
+  - 레시피는 하나씩 더한다. 다음 레시피는 guided 로 기록된 실제 요청으로 정한다. 이전 "Next.js 한 길" 결정은 *첫 레시피*라는 뜻으로만 유지.
 - **`/jigkit:new` 방식:**
   1. 공식 생성기를 쓴다(create-next-app, create-vite, start.spring.io). 공식 생성기가 없는 FastAPI 만 jigkit 템플릿을 쓴다.
   2. 생성 직후 정해진 레시피를 코드로 덧붙인다: 테스트 도구, 진짜 테스트, lint, 타입 검사, CI, 구조 규칙(CLAUDE.md), jigkit 설정.
@@ -51,6 +54,7 @@ python3 -m unittest discover -s tests     # 112개 통과해야 정상 (Homebrew
 | 저니 검사 (`jk journey`, `done` 의 journey 줄, 단계 삭제 차단) | 완료, 테스트 16개 | `lib/jigkit/journey.py`, `tests/test_journey.py` |
 | Next.js 시작 구조 + 기본 저니(first-visit) | 빈 상태(`.next` 삭제)에서 **APPROVED** (journey, test, typecheck, lint, build, e2e) | `lib/jigkit/stacks/templates/nextjs/` |
 | 쇼핑 저니 예제 | 빈 상태에서 **APPROVED**, e2e 3회 반복 통과, 일부러 깨면 journey·e2e 둘 다 거절 | `docs/examples/nextjs-shop/` |
+| 시작 인터뷰 `/jigkit:plan` (`jk plan`, `product.md`, 결정표 `plan.derive`) | 완료 (2026-11-11), 테스트 15개. 결정표 선택(Supabase·토스/Stripe·Resend·Sentry·Vercel·Expo·FastAPI 등)은 코드에 이유와 함께. 레시피는 Next.js 만 ready | `lib/jigkit/plan.py`, `skills/plan/` |
 | 정문 `/jigkit:start` (`jk status`): 설정·저니·레퍼런스·마지막 done/launch·변경 여부를 읽고 다음 할 일 하나를 명령과 함께. 승인은 변경 **내용** 해시(`change`)에 묶여 커밋해도 유지. 웹이 아닌 프로젝트는 저니·launch 를 묻지 않음 | 완료 (2026-11-10 밤), 테스트 7개. 맨 `/jigkit` 은 플러그인 명령 규칙상 불가능해서 `start` | `lib/jigkit/status.py`, `skills/start/` |
 | `launch` 승인 범위 정직 표시 (안 본 것을 매번 출력) | 완료 | `launch.NOT_CHECKED` |
 | 설치 길: README 설치 명령 수정(검증됨: 임시 HOME 에서 marketplace add + install 성공, hooks.json 캐시에 포함), `doctor` 가 Node 확인·OS 별 설치 안내, 비개발자용 "처음이라면" 절 | 완료 (2026-11-10 밤). 남은 것: **저장소 공개 전환은 사용자가 결정** — 공개 전까지는 아무도 설치 못 함 | `README*.md`, `lib/jigkit/doctor.py`, `skills/doctor/SKILL.md` |
@@ -78,7 +82,7 @@ python3 -m unittest discover -s tests     # 112개 통과해야 정상 (Homebrew
    - 쇼핑 예제는 지어낸 상점임을 계속 표시. 실제 아이디어로 시작 인터뷰 시험은 사용자와 함께.
 1. ~~`/jigkit:launch`~~ 완료 (2026-11-10). 남은 것: 성능(Core Web Vitals)·접근성 자동 검사(브라우저 필요), sitemap 에서 공개 페이지를 빼서 통과시키는 우회 감지.
 2. ~~자동 `done` 훅, 정문~~ 완료 (2026-11-10).
-3. 시작 인터뷰(제품 정의서) + 정해진 길의 `jk new` (Next.js + DB + 로그인 + 메일 + 배포 설정). 실패하면 어느 단계인지 보여 주고 종료 코드 3.
+3. ~~시작 인터뷰~~ 완료 (2026-11-11). `jk new`: `product.md` 와 `jk plan` 의 환경을 읽어 ready 부분을 생성(지금은 Next.js 템플릿). guided 부분은 설정 안내만. 실패하면 어느 단계인지 보여 주고 종료 코드 3.
 4. 배포 안내, 쉬운 말 모드(`done` 의 약해진 테스트 설명·추천 답), 구조 규칙 코드화.
 5. 기존 스킬 수정(setup·fix·doctor·design·설명 문구), README 설치 명령 수정, 로드맵 재작성.
 6. 스킬 eval, E3(같은 품질)·E4(실태 조사) 실험.

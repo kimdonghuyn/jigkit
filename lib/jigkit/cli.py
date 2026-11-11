@@ -11,6 +11,7 @@
   history [--stats] [--last N]
   doctor
   status                         where this project stands and the one thing to do next (reads only)
+  plan                           read product.md (the start interview) and show the environment it leads to
   hook stop                      Stop hook: reads the hook payload on stdin; blocks the turn when `done` rejects
 
 Add --json for machine-readable output. `done` exits 0 approved, 1 rejected, 2 unverified, 3 setup error.
@@ -22,7 +23,7 @@ import sys
 import time
 from pathlib import Path
 
-from . import before, checks, config, detect, doctor, gitutil, history, journey, launch, refs, status, verdict, weaken
+from . import before, checks, config, detect, doctor, gitutil, history, journey, launch, plan, refs, status, verdict, weaken
 
 FIX_CAUSES = {"requirement-missed", "design-missed", "implementation-bug", "data", "deploy-environment",
               "external-service", "misunderstanding", "not-a-bug", "other"}
@@ -395,6 +396,19 @@ def cmd_hook(args):
     return 0
 
 
+def cmd_plan(args):
+    root = _root(args)
+    product = plan.load(root)
+    if product is None:
+        _out(args, {"product": None}, f"no {plan.FILE} — run the start interview (/jigkit:plan)")
+        return 1
+    missing = plan.problems(product)
+    env = plan.derive(product["answers"]) if not missing else []
+    _out(args, {"product": product, "missing": missing, "environment": env, "summary": plan.summary(env) if env else None},
+         "\n".join(plan.report(product, env, missing)))
+    return 1 if missing else 0
+
+
 def cmd_status(args):
     f = status.facts(_root(args))
     step, what, command = status.next_step(f)
@@ -446,6 +460,7 @@ def main(argv=None):
     p.add_argument("--last", type=int)
     sub.add_parser("doctor")
     sub.add_parser("status")
+    sub.add_parser("plan")
     p = sub.add_parser("hook")
     p.add_argument("event", choices=["stop"])
     # --json / --root are accepted before or after the sub-command
@@ -454,7 +469,7 @@ def main(argv=None):
     rest = [a for a in argv if a != "--json"]
     args = ap.parse_args(globals_ + rest)
     handler = {"detect": cmd_detect, "config": cmd_config, "done": cmd_done, "weaken": cmd_weaken, "journey": cmd_journey, "refs": cmd_refs, "launch": cmd_launch,
-               "log-fix": cmd_log_fix, "history": cmd_history, "doctor": cmd_doctor, "status": cmd_status, "hook": cmd_hook}[args.cmd]
+               "log-fix": cmd_log_fix, "history": cmd_history, "doctor": cmd_doctor, "status": cmd_status, "plan": cmd_plan, "hook": cmd_hook}[args.cmd]
     try:
         return handler(args)
     except ValueError as e:

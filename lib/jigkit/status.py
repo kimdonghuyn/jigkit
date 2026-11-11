@@ -7,7 +7,7 @@ order is the path a project walks: set up → journey → references → done �
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import config, detect, gitutil, history, journey, refs, verdict
+from . import config, detect, gitutil, history, journey, plan, refs, verdict
 
 NOT_BUILT = "not built yet"
 
@@ -28,7 +28,12 @@ def facts(root):
     """Everything `next` decides on, as plain data (also the --json output)."""
     root = Path(root)
     out = {"root": root.name, "head": gitutil.head(root), "config": None, "web": False, "journeys": [],
-           "references": None, "changes": 0, "change": None, "last_done": None, "last_launch": None}
+           "references": None, "changes": 0, "change": None, "last_done": None, "last_launch": None, "plan": None}
+    product = plan.load(root)
+    if product is not None:
+        missing = plan.problems(product)
+        env = plan.derive(product["answers"]) if not missing else []
+        out["plan"] = {"name": product["name"], "missing": len(missing), **(plan.summary(env) if env else {})}
     try:
         out["config"] = config.load(root)
     except ValueError as e:
@@ -61,6 +66,16 @@ def next_step(f):
     """(step id, what to do in plain words, command or None)."""
     if f.get("config_error"):
         return "setup", "the jigkit config is broken — set the project up again", "/jigkit:setup"
+    if f["plan"] and f["plan"]["missing"]:
+        return "plan", "finish the start interview — some answers are missing", "/jigkit:plan"
+    if not f["config"] and f["plan"] is None and not f["head"]:
+        return "plan", "say what you want to make — the start interview picks the environment for you", "/jigkit:plan"
+    if not f["config"] and f["plan"] and not f["head"]:
+        return "new", ("create the project from the plan (project creation is " + NOT_BUILT +
+                       " — until then the assistant creates it from the recipe, then runs /jigkit:setup)"), None
+    if not f["config"] and f["plan"] and not f["head"]:
+        return "new", ("create the project from the plan (project creation is " + NOT_BUILT +
+                       " — until then the assistant creates it from the recipe, then runs /jigkit:setup)"), None
     if not f["config"]:
         return "setup", "tell jigkit how this project is tested and built", "/jigkit:setup"
     if f["web"] and not f["journeys"]:
@@ -83,6 +98,11 @@ def next_step(f):
 def report(f):
     cfg = f["config"]
     lines = [f"jigkit — {f['root']}" + (f" @ {f['head']}" if f["head"] else "")]
+    if f["plan"]:
+        p = f["plan"]
+        state = f"{p['missing']} answer(s) missing" if p["missing"] else (
+            f"{p['ready']} ready, {p['guided']} guided" if p.get("guided") else f"{p['ready']} part(s), all verified")
+        lines.append(f"  {'!' if p['missing'] else '✓'} plan       {p['name'] or 'untitled'} · {state}")
     if f.get("config_error"):
         lines.append(f"  ✗ setup      {f['config_error']}")
     elif cfg:

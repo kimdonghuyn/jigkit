@@ -31,12 +31,17 @@ If a rule can be code, it is code. A model's answer is checked by code before it
 | Command | What it does |
 |---|---|
 | `/jigkit:start` | The front door: where this project stands and the one thing to do next, with its command. Reads only |
+| `/jigkit:plan` | The start interview: who it is for, what it does, ten fixed answers, the first journey — then the environment that fits (app, hosting, database, sign-in, payments, mail, analytics, errors, uptime, backups), each part with a reason and a grade: **ready** (a verified recipe) or **guided** (no recipe yet, so unverified). Nobody is asked to pick a stack |
 | `/jigkit:setup` | Detects your stack, test/build/lint commands and how you deploy, then saves them to `.jigkit/config` so everyone runs the same checks |
 | `/jigkit:done` | Runs the real checks on the current change, runs the tests *as they were before* against the new code, flags weakened tests, checks user journeys, and returns approved / rejected / unverified |
 | `/jigkit:design` | Journey first (steps, screens, when each piece of data is needed), then real reference screens you pick for every step — checked as code: every screen covered, at least two products, no copying one app |
 | `/jigkit:launch` | Builds and starts your site, then checks what people, search engines and link previews see: titles and descriptions, share image, sitemap, robots.txt, 404, icon, security headers, privacy policy and terms. Works on the live address too. Every approval says what it did **not** check (how pages look, speed, anything behind a login) |
 | `/jigkit:fix` | Paste a request from anywhere → clarity check → fix spec → fix → `done` gate → reply draft |
 | `/jigkit:doctor` | Checks python3, git, gh and whether your installed jigkit is the latest |
+
+### From the idea, not from a framework
+
+`plan` asks what you want to make and derives the environment from the answers; it never asks which framework or database you prefer. The table behind it prefers services a non-developer can operate from a dashboard, a free tier to start, an easy way back, and an official generator. Every part is graded honestly: jigkit only vouches for parts it has generated and approved end to end (today: a Next.js website); anything else is set up as *guided* and stays unverified until a recipe exists — and each guided request is recorded, so the next recipe is chosen from what people actually ask for.
 
 ### The gate is a hook, not a reminder
 
