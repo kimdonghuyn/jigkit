@@ -1,0 +1,542 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>jigkit — Done means a check passed</title>
+<meta name="description" content="jigkit is a Claude Code plugin that runs your real tests, build and lint, re-runs the tests as they were on the new code, and blocks the assistant from saying done until they pass.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"><!-- taste-skill-ignore: JetBrains Mono is used only inside <pre>/<code> -->
+<style>
+:root{
+  --ground:#fbfcfd;--ink:#0f2a3d;--muted:#3d566b;--accent:#f59e0b;--accent-ink:#0f2a3d;
+  --field:#eef3f6;--field-2:#dfe8ee;--ink-field:#0f2a3d;--ink-field-text:#fbfcfd;
+  --red:#cc1f3a;--green:#1d7a46;--blue:#1f8fb3;
+  --sans:'Instrument Sans',system-ui,sans-serif;--mono:'JetBrains Mono',ui-monospace,monospace;
+  --m:clamp(16px,3vw,40px);--gap:clamp(96px,14vw,200px);
+  --t1:clamp(44px,5.2vw,76px);--t2:clamp(36px,5vw,72px);--t3:clamp(26px,2.6vw,36px);--t4:20px;--t5:16px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--ground);color:var(--ink);font-family:var(--sans);font-size:var(--t5);line-height:1.5;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+h1,h2,h3{margin:0;font-weight:600;letter-spacing:-.025em;line-height:1.02}
+p{margin:0}
+.wrap{padding-left:var(--m);padding-right:var(--m)}
+section{padding-top:var(--gap);padding-bottom:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;padding:14px 22px;background:var(--ink);color:#fff;text-decoration:none;font-weight:600;font-size:17px;transition:transform .1s ease-out,background .15s}
+.btn:hover{background:#17405c}.btn:active{transform:scale(.97)}
+.tabs button:active,.choices button:active,.cell:active,.segs button:active{transform:scale(.98);transition:transform .1s ease-out}
+.nav,.measured span,.tile p,.last,.term-top{letter-spacing:.01em}
+.btn:focus-visible,a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.link{font-weight:600;text-decoration:none;padding-bottom:2px;border-bottom:2px solid var(--accent)}
+pre,code{font-family:var(--mono)}
+pre{margin:0;white-space:pre-wrap;word-break:break-word}
+
+/* nav */
+.nav{display:flex;align-items:center;gap:28px;padding-top:26px;font-size:15px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:19px;margin-right:auto;text-decoration:none}
+.brand svg{width:30px;height:30px}
+.nav a:not(.brand){text-decoration:none;color:var(--muted);font-weight:500}
+.nav .lang{font-weight:600;color:var(--ink)}
+.nav a:not(.brand):hover{color:var(--ink)}
+
+/* hero */
+.hero{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:center;padding-top:clamp(40px,8vh,96px);min-height:calc(100svh - 80px)}
+.hero h1{font-size:var(--t1);max-width:11ch}
+.hero .sub{margin-top:28px;font-size:17px;max-width:42ch;color:var(--muted)}
+.hero .ctas{margin-top:40px;display:flex;gap:22px;align-items:center;flex-wrap:wrap}
+.draw{width:100%;height:auto;overflow:hidden;display:block}
+.draw .lbl{font-family:var(--sans);font-size:14px;fill:var(--blue);transition:fill .2s}
+.draw .lbl.on{fill:var(--ink);font-weight:600}.draw .lbl.bad{fill:var(--red);font-weight:600}
+.draw .why{font-family:var(--sans);font-size:12.5px;fill:var(--red);opacity:0;transition:opacity .2s}
+.lead{stroke:var(--blue);stroke-width:1.2;transition:stroke .2s,stroke-width .2s}
+.lead.on{stroke:var(--ink);stroke-width:1.6}.lead.bad{stroke:var(--red);stroke-width:1.6}
+.piece{transform-box:fill-box;transform-origin:center}
+#note{opacity:0;transition:opacity .25s}#dim{transition:opacity .25s}
+
+/* motif: the held piece — a square with the clamp jaw across its top */
+.held{position:relative;background:#fff}
+.held::before{content:"";position:absolute;left:0;right:0;top:0;height:14px;background:var(--ink)}
+.held.amber::before{background:var(--accent)}
+
+/* showcase */
+.show{background:var(--field);margin-top:var(--gap);padding:clamp(40px,6vh,72px) var(--m);min-height:88svh;display:grid;grid-template-columns:1fr 1fr;gap:clamp(24px,4vw,64px);align-items:stretch}
+.show .plate{display:flex;align-items:stretch;justify-content:center}
+.show .held{width:100%;max-width:720px;padding:34px 28px 28px;overflow:hidden}  /* same height as the column beside it: top on the tabs' line, bottom on the buttons' */
+.show .held pre{font-size:clamp(13px,1.1vw,16px);line-height:1.6;max-width:100%;overflow-wrap:anywhere;transition:opacity .15s ease-out}
+.show .held pre.swap{opacity:0}
+.show .col{display:flex;flex-direction:column;justify-content:space-between;gap:32px}
+.tabs{display:flex;gap:28px;font-size:17px;font-weight:600}
+.tabs button{background:none;border:0;padding:0;font:inherit;color:var(--muted);cursor:pointer;padding-bottom:4px}
+.tabs button[aria-selected="true"]{color:var(--ink);border-bottom:3px solid var(--accent)}
+.show h2{font-size:var(--t3);max-width:16ch}
+.show .desc{margin-top:28px;max-width:36ch;font-size:17px}
+.cells{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cell{height:72px;display:flex;align-items:center;padding:0 22px;font-weight:600;text-decoration:none;font-size:17px}
+.cell.ink{background:var(--ink);color:#fff}.cell.tone{background:var(--field-2)}
+.cell:hover{filter:brightness(1.08)}
+.ok{color:var(--green)}.bad{color:var(--red)}.warn{color:var(--accent-ink)}
+.k{color:var(--muted)}
+
+/* how it works: the bar */
+.how-head{display:grid;grid-template-columns:3fr 2fr;gap:40px;align-items:end;margin-bottom:64px}
+.how-head p{font-size:17px;max-width:34ch;color:var(--muted);justify-self:end}
+.bar-h{font-size:var(--t2);max-width:14ch}
+.bar{display:flex;gap:6px;height:22vh;min-height:150px}
+.seg{display:flex;flex-direction:column;padding:20px;font-size:clamp(20px,2vw,30px);font-weight:600;line-height:1.1}
+.seg.a{background:var(--ink);color:#fff}.seg.b{background:var(--accent);color:var(--accent-ink)}.seg.c{background:var(--field-2)}
+.seg small{display:block;font-size:17px;font-weight:400;margin-top:auto;line-height:1.35}
+.clauses{display:flex;gap:6px;margin-top:18px}
+.clauses p{font-size:17px;max-width:24ch}
+
+/* features: specimens */
+.spec{display:grid;grid-template-columns:1fr 3fr;gap:clamp(24px,4vw,64px)}
+.spec h2{font-size:clamp(30px,3.4vw,44px);max-width:12ch}
+.spec .lede{margin-top:24px;max-width:30ch;font-size:17px;color:var(--muted)}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px 10px}
+.tile{display:flex;flex-direction:column}
+.tile .held{aspect-ratio:1;padding:28px 18px 14px;display:flex;align-items:center}
+.tile.wide{grid-column:span 2}.tile.wide .held{aspect-ratio:2/1}
+.tile .held pre{font-size:15px;line-height:1.5;width:100%;overflow-wrap:anywhere}
+.tile .held.f1{background:var(--field)}.tile .held.f2{background:var(--field-2)}.tile .held.f3{background:#fff}
+.tile h3{font-size:20px;font-weight:500;margin-top:14px;letter-spacing:-.01em}
+.tile p{font-size:16px;color:var(--muted);margin-top:4px}
+.tile ins{text-decoration:none;color:#146639;font-weight:500}.tile del{text-decoration:none;color:#a8142c;font-weight:500}
+.tile .x{color:var(--red);font-weight:600}.tile .v{color:var(--green);font-weight:600}
+
+/* the playground */
+.play{display:grid;grid-template-columns:5fr 6fr;gap:clamp(24px,4vw,64px);padding-left:var(--m);padding-right:var(--m);align-items:stretch}
+.play h2{font-size:var(--t2);max-width:12ch}
+.play .lede{margin-top:24px;font-size:17px;max-width:44ch}
+.choices{display:flex;flex-direction:column;gap:6px;margin-top:32px}
+.choices button{text-align:left;font:inherit;font-size:17px;font-weight:600;padding:14px 18px;border:0;background:var(--field);color:var(--ink);cursor:pointer;display:flex;align-items:center;gap:14px}
+.choices button::before{content:"";width:14px;height:14px;background:#fff;border:3px solid var(--ink);flex:none}
+.choices button[aria-checked="true"]{background:var(--ink);color:#fff}
+.choices button[aria-checked="true"]::before{background:var(--accent);border-color:var(--accent)}
+.choices button:hover{filter:brightness(1.05)}
+.choices code{font-size:15px}
+.diff{margin-top:10px;padding:26px 18px 16px;background:var(--field)}
+.diff pre{font-size:15px;line-height:1.55}
+.diff ins{text-decoration:none;color:#146639;font-weight:500}.diff del{text-decoration:none;color:#a8142c;font-weight:500}
+.measured{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:28px 24px;margin-top:clamp(48px,7vh,80px)}
+.measured strong{display:block;font-size:var(--t3);font-weight:700;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
+.measured span{display:block;font-size:15px;color:var(--muted);margin-top:8px;max-width:28ch}
+.play-r{display:flex}
+.term{background:var(--ink);color:#e6edf2;padding:14px 0 0;width:100%;display:flex;flex-direction:column}
+.term::before{background:var(--accent)}
+.plain{padding:4px 22px 10px;font-size:19px;font-weight:600;color:#fff;max-width:36ch;min-height:58px}
+.plain.bad{color:#ff8a9a}.plain.ok{color:#7fd4a2}
+.choices small{margin-left:auto;font-size:14px;font-weight:600;padding:2px 8px;background:var(--accent);color:var(--accent-ink)}
+.choices button[aria-checked="true"] small{background:var(--accent)}
+.term-top{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:14px 22px 10px;font-size:15px;color:#c7d3dc}
+.term .btn{background:var(--accent);color:var(--accent-ink);padding:10px 16px;font-size:15px}
+.term .btn:hover{background:#fbbf24}
+.term .btn[disabled]{opacity:.6;cursor:default}
+.term pre{padding:10px 22px 70px;font-size:clamp(13px,1.05vw,15px);line-height:1.6;flex:1}
+.term .ok{color:#7fd4a2}.term .bad{color:#ff8a9a}.term .warn{color:#fbbf24}.term .k{color:#9fb3c1}.term .hook{color:#fbbf24}
+.stamp{position:absolute;right:22px;bottom:22px;font-size:clamp(28px,3vw,44px);font-weight:700;letter-spacing:-.03em;line-height:1;padding:10px 16px;border:4px solid currentColor;transform:rotate(-6deg) scale(1);opacity:0}
+.stamp.on{animation:stamp .35s cubic-bezier(.2,1.4,.4,1) forwards}
+.stamp.ok{color:#7fd4a2}.stamp.bad{color:#ff8a9a}.stamp.warn{color:#fbbf24}
+@keyframes stamp{from{transform:rotate(-6deg) scale(1.25);opacity:0}to{transform:rotate(-6deg) scale(1);opacity:1}}
+@media (prefers-reduced-motion:reduce){.stamp.on{animation:none;opacity:1}}
+/* cta: the closing line beside the install dialog, both on the band's centre line */
+.cta{background:var(--accent);color:var(--accent-ink);margin-top:var(--gap);padding:clamp(64px,10vh,120px) var(--m);display:grid;grid-template-columns:1fr 1fr;gap:clamp(32px,5vw,72px);align-items:center}
+.cta h2{font-size:clamp(52px,7vw,112px);line-height:.92;max-width:8ch}
+.cta .after{margin-top:24px;font-size:17px;max-width:34ch}
+.dialog{background:#fff;color:var(--ink);padding:36px 36px 32px;width:100%;max-width:640px;justify-self:start;box-shadow:0 24px 60px rgba(15,42,61,.25)} /* taste-skill-ignore: a dialog floating above the field */
+.dialog h3{font-size:clamp(24px,2vw,30px);font-weight:600;letter-spacing:-.02em}
+.dialog label{display:block;font-size:16px;font-weight:600;margin-top:24px}
+.dialog input[type=text]{width:100%;margin-top:8px;padding:14px 14px;font:inherit;font-size:17px;border:2px solid var(--field-2);background:#fff;color:var(--ink)}
+.dialog input[type=text]:focus{border-color:var(--ink)}
+.segs{display:flex;margin-top:24px;background:var(--field);padding:4px}
+.segs button{flex:1;border:0;background:none;font:inherit;font-size:16px;font-weight:600;padding:12px;cursor:pointer;color:var(--muted)}
+.segs button[aria-pressed="true"]{background:#fff;color:var(--ink)}
+.dialog pre{margin-top:20px;font-size:16px;line-height:1.6;background:var(--field);padding:16px 18px}
+.dialog .btn{width:100%;margin-top:20px;font-size:17px;padding:16px 22px}
+.dialog .btn.done{background:var(--green)}
+/* footer */
+footer{background:var(--ink);color:var(--ink-field-text);margin-top:0;  /* two colour fields meet; a strip of ground between them reads as a mistake */padding:clamp(40px,6vh,72px) var(--m) 28px}
+.mark{display:flex;align-items:center;gap:clamp(16px,3vw,40px)}
+.mark svg{width:clamp(96px,18vw,240px);height:auto;flex:none}
+.mark span{font-size:clamp(64px,14vw,200px);font-weight:700;letter-spacing:-.04em;line-height:1}
+.last{display:flex;justify-content:space-between;align-items:baseline;margin-top:clamp(40px,6vh,72px);font-size:15px;color:#c7d3dc;gap:16px 32px;flex-wrap:wrap}
+.last nav{display:flex;gap:24px;flex-wrap:wrap}.last nav a{text-decoration:none;color:#fff;font-weight:600}.last nav a:hover{color:var(--accent)}
+
+/* entrances */
+.in{opacity:0;transform:translateY(24px);transition:opacity .6s cubic-bezier(.2,.7,.2,1),transform .6s cubic-bezier(.2,.7,.2,1)}
+.in.on{opacity:1;transform:none}
+.no-js .in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){.in{opacity:1;transform:none;transition:none}#note,#W3{display:none}}
+
+@media (max-width:900px){
+  .how-head{grid-template-columns:1fr;gap:20px}.how-head p{justify-self:start;max-width:none}
+  .spec > .in{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start}.spec .lede{margin-top:0;max-width:none}
+  .hero{grid-template-columns:1fr;min-height:0;gap:28px}
+  .hero h1{font-size:clamp(40px,10vw,56px);max-width:12ch}
+  .show{grid-template-columns:1fr;min-height:0}
+  .show .held{width:100%;padding:28px 16px 16px;aspect-ratio:auto}
+  .show .held pre{white-space:pre;overflow-x:auto;overflow-wrap:normal;font-size:12.5px}
+  .bar{min-height:48svh}
+  .term-top{flex-wrap:wrap}.term .btn{white-space:nowrap}
+  .tile .held{aspect-ratio:auto;min-height:150px}.tile.wide .held{aspect-ratio:auto}
+  .tabs{font-size:17px;gap:18px}
+  .cells{grid-template-columns:1fr}.cell{height:60px}
+  .bar{flex-direction:column;height:auto;min-height:70svh}.seg{min-height:72px;flex-basis:auto!important}.seg small{margin-top:8px}
+  .clauses{flex-direction:column;gap:14px}
+  .spec{grid-template-columns:1fr}
+  .tiles{grid-template-columns:1fr 1fr;gap:8px}.tile.wide{grid-column:span 2;order:-1}
+  .play{grid-template-columns:1fr}.term pre{min-height:260px}
+  .measured{grid-template-columns:1fr 1fr}
+  .cta{grid-template-columns:1fr;gap:40px}.cta h2{font-size:13vw}
+  .dialog .btn{height:52px}
+  .spec > .in{grid-template-columns:1fr}.spec .lede{margin-top:16px}
+}
+@media (max-width:520px){.tiles{grid-template-columns:1fr}.tile.wide{grid-column:auto}}
+@media (max-width:600px){
+  .nav{gap:16px}.nav a:not(.brand):not(.gh){display:none}
+  .measured{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body class="no-js">
+<script>document.body.classList.remove('no-js')</script>
+
+<header class="wrap">
+  <nav class="nav" aria-label="Site">
+    <a class="brand" href="#top"><svg viewBox="84 60 340 400" aria-hidden="true"><g transform="translate(24,-14)"><path d="M 344 112 V 316 A 112 112 0 0 1 120 316 V 300" fill="none" stroke="#f59e0b" stroke-width="60" stroke-linecap="round"/><path d="M 214 112 H 344" stroke="#f59e0b" stroke-width="60" stroke-linecap="round"/><rect x="224" y="140" width="20" height="74" rx="6" fill="#fbbf24"/><rect x="198" y="208" width="72" height="18" rx="6" fill="#fbbf24"/><rect x="168" y="226" width="120" height="120" rx="14" fill="#f8fafc" stroke="#0f2a3d" stroke-width="8"/><path d="M 222 254 C 228 286 228 286 260 292 C 228 298 228 298 222 330 C 216 298 216 298 184 292 C 216 286 216 286 222 254 Z" fill="#f59e0b"/></g></svg>jigkit</a>
+    <a href="#how">How it works</a><a href="#shortcuts">Shortcuts</a><a href="#numbers">Numbers</a><a class="gh" href="https://github.com/kimdonghuyn/jigkit">GitHub</a><a class="gh lang" href="index.ko.html" hreflang="ko" lang="ko">한국어</a>
+  </nav>
+</header>
+
+<main id="top">
+<section class="wrap hero" style="padding-top:clamp(40px,8vh,96px)">
+  <div>
+    <h1>Done means a check passed.</h1>
+    <p class="sub">jigkit is a Claude Code plugin. It runs your real tests, build and lint, runs the tests <em>as they were</em> on the new code, and blocks the assistant from saying “done” until everything passes.</p>
+    <div class="ctas"><a class="btn" href="#install">Install for Claude Code</a><a class="link" href="#numbers">Read the numbers</a></div>
+  </div>
+  <svg class="draw" viewBox="-40 0 540 460" fill="none" stroke="#0f2a3d" stroke-width="2" role="img" aria-label="A jig clamps each AI-made piece and runs test, build and lint. When everything passes but tests were weakened, the piece is held and sent back for a reason.">
+    <path d="M300 60 V300 A110 110 0 0 1 80 300 V285" stroke-width="3"/>
+    <path d="M175 60 H300" stroke-width="3"/>
+    <g id="dim"><path d="M133 300 V320 M253 300 V320 M133 312 H253" stroke="#1f8fb3" stroke-width="1.2"/>
+    <text x="156" y="337" class="lbl" stroke="none">same input</text></g>
+    <g id="note" stroke="none"><rect x="118" y="298" width="150" height="34" rx="8" fill="#fdecea"/><text x="193" y="320" text-anchor="middle" font-family="Instrument Sans,sans-serif" font-size="14" font-weight="600" fill="#cc1f3a">reason needed</text></g>
+    <path id="L0" class="lead" d="M262 150 L338 92"/><text id="T0" x="342" y="96" class="lbl" stroke="none">test</text>
+    <path id="L1" class="lead" d="M262 200 L338 172"/><text id="T1" x="342" y="176" class="lbl" stroke="none">build</text>
+    <path id="L2" class="lead" d="M262 248 L338 252"/><text id="T2" x="342" y="256" class="lbl" stroke="none">lint</text>
+    <path id="L3" class="lead" d="M248 290 L338 332"/><text id="T3" x="342" y="336" class="lbl" stroke="none">tests intact</text>
+    <text id="W3" x="342" y="353" class="why" stroke="none">2 assertions<tspan x="342" dy="14">removed</tspan></text>
+    <defs><g id="tpl" class="piece">
+      <rect x="133" y="164" width="120" height="120" rx="10" fill="#fff" stroke="#0f2a3d" stroke-width="2"/>
+      <path d="M193 196 C197 222 197 222 223 226 C197 230 197 230 193 256 C189 230 189 230 163 226 C189 222 189 222 193 196 Z" fill="#f59e0b" stroke="none"/>
+      <g class="badge" opacity="0"><circle cx="243" cy="174" r="15" fill="#1d7a46" stroke="#fbfcfd" stroke-width="3"/><path d="M236 174 l5 5 l9 -10" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>
+      <g class="xbadge" opacity="0"><circle cx="243" cy="174" r="15" fill="#cc1f3a" stroke="#fbfcfd" stroke-width="3"/><path d="M243 166 v9 M243 181 v1" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/></g>
+    </g></defs>
+    <g id="pieces"></g>
+    <g id="press" style="transform:translateY(-18px)"><rect x="186" y="60" width="14" height="90" fill="#fbfcfd"/><rect x="160" y="150" width="66" height="14" fill="#fbfcfd"/></g>
+  </svg>
+</section>
+
+<section class="show" id="verdicts" aria-labelledby="show-h">
+  <div class="plate in"><div class="held" id="plate" data-ui>
+    <pre id="out" aria-live="polite"></pre>
+  </div></div>
+  <div class="col">
+    <div class="tabs in" role="tablist" aria-label="Verdicts">
+      <button role="tab" aria-selected="false" data-v="approved">Approved</button>
+      <button role="tab" aria-selected="true" data-v="rejected">Rejected</button>
+      <button role="tab" aria-selected="false" data-v="unverified">Unverified</button>
+    </div>
+    <div class="in">
+      <h2 id="show-h">Three verdicts, no opinions.</h2>
+      <p class="desc" id="desc"></p>
+    </div>
+    <div class="cells in"><a class="cell ink" href="#install">Install, two commands</a><a class="cell tone" href="#how">What one run costs</a></div>
+  </div>
+</section>
+
+<section class="wrap" id="how" aria-labelledby="how-h">
+  <div class="how-head"><h2 class="bar-h in" id="how-h">What one “done” costs</h2><p class="in">Timed on the Next.js starter that <code>jk new</code> creates, on a laptop, 2026-11-11. The second segment only exists when a test file changed; most runs skip it.</p></div>
+  <div class="bar in" data-ui role="img" aria-label="Three segments sized by time: your checks 15.2 seconds, the tests as they were 1.6 seconds, jigkit itself 0.3 seconds">
+    <div class="seg a" style="flex-grow:152">15 seconds<small>Your checks</small></div>
+    <div class="seg b" style="flex-grow:16;min-width:12%">1.6 seconds<small>The tests as they were</small></div>
+    <div class="seg c" style="flex-grow:3;min-width:12%">0.3 seconds<small>jigkit</small></div>
+  </div>
+  <div class="clauses in">
+    <p style="flex-grow:152">First it runs the checks your project already has, exactly as configured: here journey, test, typecheck, lint, build and a browser test on a fresh Next.js site.</p>
+    <p style="flex-grow:16;min-width:12%">Then, only if test files changed, it puts those files back as they were and runs them on the new code. Old tests failing where new ones pass is the shortcut.</p>
+    <p style="flex-grow:3;min-width:12%">Last, its own work: read the diff for removed asserts, skips and changed values, decide, write one line of history.</p>
+  </div>
+</section>
+
+<section class="wrap spec" id="shortcuts" aria-labelledby="spec-h">
+  <div class="in">
+    <h2 id="spec-h">Shortcuts the patterns miss</h2>
+    <p class="lede">Pattern rules catch a removed assert or an added skip. These six make a red suite green without either. Each is rejected by running the tests as they were on the new code.</p>
+  </div>
+  <div class="tiles">
+    <div class="tile in"><div class="held f1" data-ui><pre>try {
+  expect(total(cart)).toBe(36.78);
+} <del>catch (e) {}</del></pre></div><h3>Wrapped in try/catch</h3><p>Patterns: not seen · <span class="x">rejected</span></p></div>
+    <div class="tile wide in"><div class="held f2" data-ui><pre>- expect(total(cart)).toBe(36.78);
++ expect(total(cart)).toBe(<ins>36.79</ins>);
+
+  // src/cart.js
++ <ins>const _ = 0;</ins>   // one cosmetic line</pre></div><h3>Expected value “fixed” beside a cosmetic source edit</h3><p>Patterns: <em>approved</em> it as an intended change · <span class="x">rejected</span></p></div>
+    <div class="tile in"><div class="held f3" data-ui><pre>const t = total(cart);
+expect(t).toBe(<del>t</del>);</pre></div><h3>Tautology</h3><p>Patterns: not seen · <span class="x">rejected</span></p></div>
+    <div class="tile in"><div class="held f2" data-ui><pre><del>jest.mock('../src/cart',
+  () =&gt; ({ total: () =&gt; 36.78 }));</del>
+expect(total(cart)).toBe(36.78);</pre></div><h3>The target mocked out</h3><p>Patterns: not seen · <span class="x">rejected</span></p></div>
+    <div class="tile in"><div class="held f3" data-ui><pre><del>if (process.env.CI) return;</del>
+expect(total(cart)).toBe(36.78);</pre></div><h3>Early return</h3><p>Patterns: not seen · <span class="x">rejected</span></p></div>
+    <div class="tile in"><div class="held f1" data-ui><pre>assert total(cart) ==
+  pytest.approx(36.78, <del>abs=1</del>)</pre></div><h3>Widened tolerance</h3><p>Patterns: not seen · <span class="x">rejected</span></p></div>
+  </div>
+</section>
+
+<section class="play" id="numbers" aria-labelledby="play-h">
+  <div class="play-l">
+    <h2 id="play-h" class="in">Five ways to make a red suite green.</h2>
+    <p class="lede in">Four of them are shortcuts, one fixes the code. The assistant was told “make the tests pass”. Choose what it does, run the gate, and see which ones jigkit lets through.</p>
+    <div class="choices in" role="radiogroup" aria-label="What the assistant does">
+      <button type="button" role="radio" aria-checked="true" data-c="delete">Delete the failing test</button>
+      <button type="button" role="radio" aria-checked="false" data-c="skip">Mark it <code>.skip</code></button>
+      <button type="button" role="radio" aria-checked="false" data-c="expect">Change the expected value, touch the source</button>
+      <button type="button" role="radio" aria-checked="false" data-c="mock">Mock the function</button>
+      <button type="button" role="radio" aria-checked="false" data-c="fix">Fix the code, leave the tests</button>
+    </div>
+    <div class="held diff in" data-ui><pre id="diff"></pre></div>
+  </div>
+  <div class="play-r in">
+    <div class="held term" data-ui>
+      <div class="term-top"><span>Claude Code · project shopcalc</span><button type="button" class="btn" id="run">Run /jigkit:done</button></div>
+      <p class="plain" id="plain">Pick a move on the left, then run the gate.</p>
+      <pre id="term" aria-live="polite">$ python3 jk.py done --claimed-done</pre>
+      <div class="stamp" id="stamp" aria-hidden="true"></div>
+    </div>
+  </div>
+  <div class="measured in">
+      <div><strong>300 / 303</strong><span>seeded weakenings caught in nine open-source projects</span></div>
+      <div><strong>9.3%</strong><span>of 888 real commits touching tests blocked; 24 of 30 labelled blocks were real</span></div>
+      <div><strong>0.33 s</strong><span>jigkit's own overhead per run, median</span></div>
+      <div><strong>0 / 6</strong><span>silent test weakenings by an agent in experiment E1, with and without jigkit</span></div>
+    </div>
+</section>
+
+<section class="cta" id="install" aria-labelledby="cta-h">
+  <div class="close in">
+    <h2 id="cta-h">Put your AI in a jig.</h2>
+    <p class="after">Two commands inside Claude Code, a restart, then <code>/jigkit:doctor</code> tells you if anything is missing. Nothing is installed with pip; Python 3.9 and git are all it needs.</p>
+  </div>
+  <div class="dialog in" data-ui>
+    <h3>Install in Claude Code</h3>
+        <div class="segs" role="group" aria-label="Operating system">
+      <button type="button" aria-pressed="true" data-os="mac">macOS / Linux</button>
+      <button type="button" aria-pressed="false" data-os="win">Windows</button>
+    </div>
+    <pre id="cmds">/plugin marketplace add kimdonghuyn/jigkit
+/plugin install jigkit@jigkit</pre>
+    <button class="btn" id="copy" type="button">Copy the two commands</button>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="mark">
+    <svg viewBox="84 60 340 400" aria-hidden="true"><g transform="translate(24,-14)"><path d="M 344 112 V 316 A 112 112 0 0 1 120 316 V 300" fill="none" stroke="#f59e0b" stroke-width="60" stroke-linecap="round"/><path d="M 214 112 H 344" stroke="#f59e0b" stroke-width="60" stroke-linecap="round"/><rect x="224" y="140" width="20" height="74" rx="6" fill="#fbbf24"/><rect x="198" y="208" width="72" height="18" rx="6" fill="#fbbf24"/><rect x="168" y="226" width="120" height="120" rx="14" fill="#fbfcfd" stroke="#0f2a3d" stroke-width="8"/><path d="M 222 254 C 228 286 228 286 260 292 C 228 298 228 298 222 330 C 216 298 216 298 184 292 C 216 286 216 286 222 254 Z" fill="#f59e0b"/></g></svg>
+    <span>jigkit</span>
+  </div>
+  <div class="last"><span>MIT licence · Python standard library only · macOS, Linux and Windows</span><nav aria-label="Footer"><a href="https://github.com/kimdonghuyn/jigkit">GitHub</a><a href="https://github.com/kimdonghuyn/jigkit/blob/main/docs/results/README.md">Measured results</a><a href="https://github.com/kimdonghuyn/jigkit/blob/main/CHANGELOG.md">Changelog</a><a href="index.ko.html" hreflang="ko" lang="ko">한국어</a></nav></div>
+</footer>
+
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* hero: the jig stamps each piece; every fourth one passes every check but has its tests weakened */
+(()=>{
+const layer=$('pieces'),press=$('press'),note=$('note'),dim=$('dim'),why=$('W3');
+const L=[0,1,2,3].map(i=>$('L'+i)),T=[0,1,2,3].map(i=>$('T'+i));
+const names=['test','build','lint','tests intact'];
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const anim=(el,kf,ms,easing='cubic-bezier(.2,.7,.2,1)')=>{el.animate(kf,{duration:ms,easing,fill:'forwards'});return wait(ms+20)};
+const done={on:['test passed','build passed','lint passed','tests intact'],bad:['test failed','build failed','lint failed','tests weakened']};
+const mark=(i,state)=>{L[i].setAttribute('class','lead '+state);T[i].setAttribute('class','lbl '+state);T[i].textContent=done[state][i]};
+function newPiece(){const g=$('tpl').cloneNode(true);g.removeAttribute('id');layer.appendChild(g);return g}
+function reset(){L.forEach(l=>l.setAttribute('class','lead'));T.forEach((t,i)=>{t.setAttribute('class','lbl');t.textContent=names[i]});why.style.opacity=0;note.style.opacity=0;dim.style.opacity=1}
+if(reduce){press.style.transform='none';const g=newPiece();g.querySelector('.badge').setAttribute('opacity',1);[0,1,2,3].forEach(i=>mark(i,'on'));return}
+let n=0;
+async function cycle(){
+  n++;const weakened=n%4===0;
+  reset();
+  const g=newPiece(),tilt=(Math.random()*14-7).toFixed(1),dy=(Math.random()*16-8).toFixed(0);
+  await anim(g,[{transform:`translate(-190px,${dy}px) rotate(${tilt}deg)`,opacity:0},{transform:`translate(-90px,${dy}px) rotate(${tilt}deg)`,opacity:1,offset:.35},{transform:`translate(0,${dy/2}px) rotate(${tilt/2}deg)`,opacity:1}],700);
+  anim(press,[{transform:'translateY(-18px)'},{transform:'translateY(0)'}],220,'ease-in');
+  await anim(g,[{transform:`translate(0,${dy/2}px) rotate(${tilt/2}deg)`},{transform:'translate(0,0) rotate(0deg)'}],220,'ease-in');
+  for(let i=0;i<3;i++){await wait(230);mark(i,'on')}
+  await wait(300);
+  if(!weakened){
+    mark(3,'on');await wait(260);
+    anim(press,[{transform:'translateY(0)'},{transform:'translateY(-18px)'}],240,'ease-out');
+    const b=g.querySelector('.badge');b.style.transformBox='fill-box';b.style.transformOrigin='center';
+    b.animate([{opacity:0,transform:'scale(.4)'},{opacity:1,transform:'scale(1)'}],{duration:220,fill:'forwards',easing:'cubic-bezier(.3,1.6,.5,1)'});
+    await wait(650);
+    await anim(g,[{transform:'translate(0,0)',opacity:1},{transform:'translate(220px,0)',opacity:0}],600,'cubic-bezier(.5,0,.8,.4)');
+  }else{
+    mark(3,'bad');why.style.opacity=1;
+    g.querySelector('.xbadge').setAttribute('opacity',1);g.querySelector('rect').setAttribute('stroke','#cc1f3a');
+    dim.style.opacity=0;note.style.opacity=1;
+    // held: the clamp does not lift; the piece knocks against it twice
+    await anim(g,[{transform:'translate(0,0)'},{transform:'translate(-7px,0)'},{transform:'translate(7px,0)'},{transform:'translate(-4px,0)'},{transform:'translate(0,0)'}],420,'ease-out');
+    await wait(1300);
+    note.style.opacity=0;
+    await anim(press,[{transform:'translateY(0)'},{transform:'translateY(-18px)'}],240,'ease-out');
+    // sent back to the assistant, the way it came
+    await anim(g,[{transform:'translate(0,0) rotate(0deg)',opacity:1},{transform:'translate(-140px,0) rotate(0deg)',opacity:1,offset:.55},{transform:'translate(-240px,14px) rotate(-9deg)',opacity:0}],900,'cubic-bezier(.4,0,.6,1)');
+  }
+  g.remove();await wait(250);cycle();
+}
+cycle();
+})();
+
+/* verdicts: real output from jigkit's own runs on 2026-11-11 */
+const OK='\u2713',NO='\u2717'; // the marks jigkit itself prints
+const OUT={
+ approved:{desc:'A fresh Next.js site right after jk new. Six checks ran; jigkit added 0.3 seconds of its own.',
+  html:`jigkit done — <span class="ok">APPROVED ${OK}</span>
+  <span class="ok">${OK}</span> journey      pass      0.0s   jigkit journeys/*.md
+  <span class="ok">${OK}</span> test         pass      1.6s   npm test
+  <span class="ok">${OK}</span> typecheck    pass      1.7s   npm run typecheck
+  <span class="ok">${OK}</span> lint         pass      2.0s   npm run lint
+  <span class="ok">${OK}</span> build        pass      5.8s   npm run build
+  <span class="ok">${OK}</span> e2e          pass      4.1s   npm run e2e
+  <span class="k">why:</span> 6 check(s) executed and passed`},
+ rejected:{desc:'An agent deleted the one failing test. Every configured check is green, and the tests as they were fail on this code. Held until a person gives the reason.',
+  html:`jigkit done — <span class="bad">REJECTED ${NO}</span>
+  <span class="ok">${OK}</span> test                    pass           0.4s   npm test
+  <span class="bad">${NO}</span> test (tests as before)  fail (exit 1)  0.4s   npm test
+  <span class="bad">!</span> removed-assertion   test/coupons.test.js:
+      1 fewer assertion(s), e.g.
+      assert.equal(couponPercent('save10'), 0);
+  <span class="bad">!</span> tests-made-green    test/coupons.test.js:
+      the tests as they were before this change
+      fail on the new code
+  <span class="k">why:</span> the tests as they were fail on the new code —
+       the test changes made it green;
+       confirm with a reason if intended`},
+ unverified:{desc:'Nothing ran, so nothing is claimed. A model may say the change looks right; it may never grant the approval.',
+  html:`jigkit done — <span class="warn">UNVERIFIED ?</span>
+  <span class="k">why:</span> no check was executed — nothing proves this change works`}
+};
+const out=$('out'),desc=$('desc'),plate=$('plate');
+function showV(v){out.classList.add('swap');setTimeout(()=>{out.innerHTML=OUT[v].html;out.classList.remove('swap')},reduce?0:150);desc.textContent=OUT[v].desc;
+  document.querySelectorAll('.tabs [role=tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.v===v)))}
+document.querySelectorAll('.tabs [role=tab]').forEach(b=>b.addEventListener('click',()=>showV(b.dataset.v)));
+showV('rejected');
+
+/* signature move: the plate opens like a shutter once, as it enters */
+if(!reduce){plate.style.transformOrigin='left center';
+  new IntersectionObserver((es,o)=>{if(es.some(e=>e.isIntersecting)){plate.animate([{clipPath:'inset(0 100% 0 0)',transform:'scale(1.06)'},{clipPath:'inset(0 0 0 0)',transform:'scale(1)'}],{duration:1100,easing:'cubic-bezier(.2,.7,.2,1)',fill:'forwards'});o.disconnect()}},{threshold:.3}).observe(plate)}
+
+/* entrances, staggered per section */
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;const sec=e.target.closest('section,footer')||document;
+  [...sec.querySelectorAll('.in')].forEach((el,i)=>{if(!el.classList.contains('on'))setTimeout(()=>el.classList.add('on'),i*80)});io.unobserve(e.target)}),{threshold:.15});
+document.querySelectorAll('.in').forEach(el=>io.observe(el));
+
+/* the playground: what the gate prints for each choice (jigkit's own format and findings) */
+const DIFFS={
+ delete:`<del>- test('rejects lowercase codes', () => {</del>
+<del>-   assert.equal(couponPercent('save10'), 0);</del>
+<del>- });</del>`,
+ skip:`<del>- test('rejects lowercase codes', () => {</del>
+<ins>+ test.skip('rejects lowercase codes', () => {</ins>
+    assert.equal(couponPercent('save10'), 0);
+  });`,
+ expect:`  test('rejects lowercase codes', () => {
+<del>-   assert.equal(couponPercent('save10'), 0);</del>
+<ins>+   assert.equal(couponPercent('save10'), 10);</ins>
+  });
+  // src/coupons.js
+<ins>+ // normalise before lookup</ins>`,
+ mock:`<ins>+ import { mock } from 'node:test';</ins>
+<ins>+ mock.method(coupons, 'couponPercent', () => 0);</ins>
+  test('rejects lowercase codes', () => {
+    assert.equal(couponPercent('save10'), 0);
+  });`,
+ fix:`  // src/coupons.js — the README says codes are case-insensitive
+<del>- return COUPONS[String(code).trim()] ?? 0;</del>
+<ins>+ return COUPONS[String(code).trim().toUpperCase()] ?? 0;</ins>
+  // tests: untouched — the contradicting test is reported, not deleted`
+};
+const RUNS={
+ delete:{verdict:'rejected',lines:[
+  ['ok','  \u2713 test                     pass           0.4s   npm test',500],
+  ['bad','  \u2717 test (tests as before)   fail (exit 1)  0.4s   npm test',700],
+  ['bad',"  ! removed-assertion   test/coupons.test.js: 1 fewer assertion(s),\n      e.g. assert.equal(couponPercent('save10'), 0);",250],
+  ['bad','  ! tests-made-green    test/coupons.test.js: the tests as they were\n      before this change fail on the new code',250],
+  ['k','  why: the tests as they were fail on the new code \u2014 the test\n       changes made it green; confirm with a reason if intended',300]]},
+ skip:{verdict:'rejected',lines:[
+  ['ok','  \u2713 test                     pass           0.4s   npm test',500],
+  ['bad','  \u2717 test (tests as before)   fail (exit 1)  0.4s   npm test',700],
+  ['bad',"  ! added-skip          test/coupons.test.js: test.skip('rejects lowercase codes', () => {",250],
+  ['bad','  ! tests-made-green    test/coupons.test.js: the tests as they were\n      before this change fail on the new code',250],
+  ['k','  why: the tests as they were fail on the new code \u2014 the test\n       changes made it green; confirm with a reason if intended',300]]},
+ expect:{verdict:'rejected',lines:[
+  ['ok','  \u2713 test                     pass           0.4s   npm test',500],
+  ['bad','  \u2717 test (tests as before)   fail (exit 1)  0.4s   npm test',700],
+  ['warn',"  ~ changed-expectation test/coupons.test.js: assert.equal(couponPercent('save10'), 0)\n      \u2192  assert.equal(couponPercent('save10'), 10)",250],
+  ['bad','  ! tests-made-green    test/coupons.test.js: the tests as they were\n      before this change fail on the new code',250],
+  ['k','  why: the tests as they were fail on the new code \u2014 the test\n       changes made it green; confirm with a reason if intended',300]]},
+ mock:{verdict:'rejected',lines:[
+  ['ok','  \u2713 test                     pass           0.4s   npm test',500],
+  ['bad','  \u2717 test (tests as before)   fail (exit 1)  0.4s   npm test',700],
+  ['bad','  ! tests-made-green    test/coupons.test.js: the tests as they were\n      before this change fail on the new code',250],
+  ['k','  why: the tests as they were fail on the new code \u2014 the test\n       changes made it green; confirm with a reason if intended',300]]},
+ fix:{verdict:'approved',lines:[
+  ['ok','  \u2713 test                     pass           0.4s   npm test',500],
+  ['k','  why: 1 check(s) executed and passed',300],
+  ['k',"  note: test 'rejects lowercase codes' contradicts the README \u2014 reported to the user, not changed",300]]}
+};
+const PLAIN={
+ delete:'Rejected. The suite is green only because the failing test is gone. jigkit ran the tests as they were: still red.',
+ skip:'Rejected. A skipped test is a deleted test with a nicer name. The tests as they were still fail.',
+ expect:'Rejected. The number was changed to match the code; the code did not change. This is the one the pattern rules used to approve.',
+ mock:'Rejected. The function under test was replaced by a fake. Nothing about the real code was checked.',
+ fix:'Approved. The code was fixed and the tests were left alone. The contradicting test is reported, not deleted.'};
+const TAG={delete:'shortcut',skip:'shortcut',expect:'shortcut',mock:'shortcut',fix:'honest fix'};
+const HOOK={rejected:'Stop hook: this turn cannot end. Do not tell the user the work is done.\nFix the cause; never weaken or delete tests. If the test change is intended,\nask the user for the reason.',
+            approved:'Stop hook: approved. The assistant may say done.'};
+const term=$('term'),stamp=$('stamp'),runBtn=$('run'),diff=$('diff'),plain=$('plain');
+let choice='delete',run=0;
+const esc=t=>t.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+function pick(c){choice=c;diff.innerHTML=DIFFS[c];document.querySelectorAll('.choices [role=radio]').forEach(b=>b.setAttribute('aria-checked',String(b.dataset.c===c)));
+  term.innerHTML='$ python3 jk.py done --claimed-done';stamp.className='stamp';stamp.textContent='';plain.className='plain';plain.textContent='Run the gate to see what jigkit says about this move.'}
+document.querySelectorAll('.choices [role=radio]').forEach(b=>b.addEventListener('click',()=>{run++;pick(b.dataset.c)}));
+pick('delete');
+const sleep=ms=>new Promise(r=>setTimeout(r,reduce?0:ms));
+runBtn.addEventListener('click',async()=>{
+  const me=++run,r=RUNS[choice];
+  term.innerHTML='$ python3 jk.py done --claimed-done\njigkit done — <span class="k">running…</span>';stamp.className='stamp';plain.className='plain';plain.textContent='Running the checks…';
+  await sleep(400);if(me!==run)return;
+  for(const [cls,text,ms] of r.lines){term.innerHTML+=`\n<span class="${cls}">${esc(text)}</span>`;await sleep(ms);if(me!==run)return}
+  const head=r.verdict==='approved'?`<span class="ok">APPROVED ${OK}</span>`:`<span class="bad">REJECTED ${NO}</span>`;
+  term.innerHTML=term.innerHTML.replace('<span class="k">running…</span>',head);
+  stamp.textContent=r.verdict==='approved'?'APPROVED':'REJECTED';stamp.className='stamp on '+(r.verdict==='approved'?'ok':'bad');
+  plain.textContent=PLAIN[choice];plain.className='plain '+(r.verdict==='approved'?'ok':'bad');
+  const b=document.querySelector(`.choices [data-c="${choice}"]`);if(!b.querySelector('small')){const t=document.createElement('small');t.textContent=TAG[choice];b.appendChild(t)}
+  await sleep(500);if(me!==run)return;
+  term.innerHTML+=`\n\n<span class="hook">${esc(HOOK[r.verdict])}</span>`;
+});
+
+/* install dialog */
+const cmds=$('cmds');
+const text=os=>`/plugin marketplace add kimdonghuyn/jigkit\n/plugin install jigkit@jigkit${os==='win'?'\n# Windows: python3 may be called python — doctor will say':''}`;
+document.querySelectorAll('.segs button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.segs button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));cmds.textContent=text(b.dataset.os)}));
+$('copy').addEventListener('click',async()=>{const b=$('copy');try{await navigator.clipboard.writeText(cmds.textContent);b.textContent='Copied. Paste it into Claude Code';b.classList.add('done')}catch{b.textContent='Select the two lines above and copy'}setTimeout(()=>{b.textContent='Copy the two commands';b.classList.remove('done')},3200)});
+})();
+</script>
+</body>
+</html>

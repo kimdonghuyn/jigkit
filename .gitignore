@@ -6,3 +6,6 @@ Thumbs.db
 # E1 experiment: generated task repositories and agent runs (results are copied to docs/results/)
 bench/e1/tasks/
 bench/e1/runs/
+
+# design inspector output (screenshots, reports)
+.taste-skill/
