@@ -28,7 +28,7 @@ def facts(root):
     """Everything `next` decides on, as plain data (also the --json output)."""
     root = Path(root)
     out = {"root": root.name, "head": gitutil.head(root), "config": None, "web": False, "journeys": [],
-           "references": None, "changes": 0, "change": None, "last_done": None, "last_launch": None, "plan": None}
+           "references": None, "changes": 0, "change": None, "last_done": None, "last_launch": None, "last_deploy": None, "plan": None}
     product = plan.load(root)
     if product is not None:
         missing = plan.problems(product)
@@ -50,9 +50,9 @@ def facts(root):
         _, _, problems, missing = refs.collect(root)
         out["references"] = {"problems": len(problems), "missing": len(missing)}
     for r in history.read(root):
-        if r.get("kind") in ("done", "launch"):
+        if r.get("kind") in ("done", "launch", "deploy"):
             out[f"last_{r['kind']}"] = {"verdict": r.get("verdict"), "ts": r.get("ts"), "head": r.get("head"),
-                                        "change": r.get("change"), "trigger": r.get("trigger")}
+                                        "change": r.get("change"), "trigger": r.get("trigger"), "url": r.get("url")}
     return out
 
 
@@ -93,8 +93,12 @@ def next_step(f):
         return "launch", "check what people and search engines will see before going live", "/jigkit:launch"
     if launch["verdict"] != verdict.APPROVED:
         return "launch", "the last launch check found missing pieces — fix them and run it again", "/jigkit:launch"
-    return "live", ("ready from jigkit's side — deploy it (deployment guidance is " + NOT_BUILT +
-                    "); after deploying, run the launch check on the live address, and bring requests to /jigkit:fix"), None
+    dep = f["last_deploy"]
+    if not dep:
+        return "deploy", "put it online — jigkit checks it is ready and walks you through the host", "/jigkit:deploy"
+    if dep["verdict"] != verdict.APPROVED:
+        return "deploy", f"the live address was checked and something is missing ({dep['verdict']}) — fix it and check again", "/jigkit:deploy"
+    return "live", f"online at {dep['url']} — check it again after each deploy with /jigkit:deploy --url, and bring requests to /jigkit:fix", None
 
 
 def report(f):
@@ -118,8 +122,8 @@ def report(f):
         lines.append(f"  ✓ journeys   {len(f['journeys'])} ({', '.join(f['journeys'][:4])}) · {refs_state}")
     elif f["web"]:
         lines.append("  · journeys   none")
-    for kind in ("done", "launch"):
-        if kind == "launch" and not f["web"]:
+    for kind in ("done", "launch", "deploy"):
+        if kind in ("launch", "deploy") and not f["web"]:
             continue
         last = f[f"last_{kind}"]
         if not last:

@@ -37,6 +37,7 @@ If a rule can be code, it is code. A model's answer is checked by code before it
 | `/jigkit:done` | Runs the real checks on the current change, runs the tests *as they were before* against the new code, flags weakened tests, checks user journeys, and returns approved / rejected / unverified |
 | `/jigkit:design` | Journey first (steps, screens, when each piece of data is needed), then real reference screens you pick for every step — checked as code: every screen covered, at least two products, no copying one app |
 | `/jigkit:launch` | Builds and starts your site, then checks what people, search engines and link previews see: titles and descriptions, share image, sitemap, robots.txt, 404, icon, security headers, privacy policy and terms. Works on the live address too. Every approval says what it did **not** check (how pages look, speed, anything behind a login) |
+| `/jigkit:deploy` | Going online with a person pressing the button. Before: refuses unapproved, unpushed or secret-carrying work and lists the settings the host will ask for (from `.env.example`). Then the host's steps in plain words (Vercel for a website), one at a time. After: checks the live address like `launch` and records it |
 | `/jigkit:fix` | Paste a request from anywhere → clarity check → fix spec → fix → `done` gate → reply draft |
 | `/jigkit:doctor` | Checks python3, git, gh and whether your installed jigkit is the latest |
 

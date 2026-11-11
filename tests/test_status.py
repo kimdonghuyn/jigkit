@@ -36,9 +36,11 @@ class NextStep(unittest.TestCase):
         history.append(d, {"kind": "launch", "verdict": "rejected"})
         self.assertEqual(status.next_step(status.facts(d))[0], "launch")
         history.append(d, {"kind": "launch", "verdict": "approved"})
+        self.assertEqual(status.next_step(status.facts(d))[:1], ("deploy",))  # approved locally: now put it online
+        history.append(d, {"kind": "deploy", "verdict": "approved", "url": "https://shop.example"})
         step, what, command = status.next_step(status.facts(d))
         self.assertEqual((step, command), ("live", None))
-        self.assertIn("not built yet", what)  # deployment guidance: said plainly, never implied
+        self.assertIn("https://shop.example", what)
 
     def test_an_approval_survives_the_commit_and_a_new_change_asks_again(self):
         d = repo(self)

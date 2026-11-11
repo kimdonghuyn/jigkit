@@ -13,6 +13,7 @@
   status                         where this project stands and the one thing to do next (reads only)
   plan                           read product.md (the start interview) and show the environment it leads to
   new [--stack S]                create the project here from the plan's ready stack; exit 3 names the failed step
+  deploy [--url URL]             before: is it ready to go online, and the steps; after: check the live address
   hook stop                      Stop hook: reads the hook payload on stdin; blocks the turn when `done` rejects
 
 Add --json for machine-readable output. `done` exits 0 approved, 1 rejected, 2 unverified, 3 setup error.
@@ -24,7 +25,7 @@ import sys
 import time
 from pathlib import Path
 
-from . import before, checks, config, detect, doctor, gitutil, history, journey, launch, new, plan, refs, status, verdict, weaken
+from . import before, checks, config, deploy, detect, doctor, gitutil, history, journey, launch, new, plan, refs, status, verdict, weaken
 
 FIX_CAUSES = {"requirement-missed", "design-missed", "implementation-bug", "data", "deploy-environment",
               "external-service", "misunderstanding", "not-a-bug", "other"}
@@ -429,6 +430,52 @@ def cmd_new(args):
     return 0 if report["ok"] else 3
 
 
+def cmd_deploy(args):
+    root = _root(args)
+    if args.url:
+        result, report = deploy.verify(args.url)
+        rec = deploy.record(root, args.url, result, report) if not args.no_history else None
+        mark = {"approved": "APPROVED ✓", "rejected": "REJECTED ✗", "unverified": "UNVERIFIED ?"}[result]
+        lines = [f"jigkit deploy — {mark}   ({len(report['pages'])} page(s) at {args.url})"]
+        by_id = {}
+        for x in report["findings"]:
+            by_id.setdefault((x["severity"], x["id"]), []).append(x)
+        for (severity, fid), group in sorted(by_id.items(), key=lambda x: (x[0][0] != "block", x[0][1])):
+            where = ", ".join(dict.fromkeys(g["where"] for g in group))[:120]
+            why, fix = launch.EXPLAIN.get(fid, ("", ""))
+            lines += [f"  {'✗' if severity == 'block' else '~'} {fid:<22} {where}", f"      why: {why}", f"      fix: {fix}"]
+        if result == verdict.APPROVED:
+            lines.append("  why: the live site answers and passes the launch checks")
+            lines.append("  " + launch.NOT_CHECKED)
+        elif result == verdict.UNVERIFIED:
+            lines.append("  why: the address did not answer — nothing was checked")
+        _out(args, {"url": args.url, "verdict": result, **report}, "\n".join(lines))
+        return verdict.EXIT_CODE[result]
+    cfg = config.load(root) or {}
+    product = plan.load(root)
+    env = plan.derive(product["answers"]) if product and not plan.problems(product) else []
+    hosting = deploy.hosting_for(root, cfg, env)
+    if not hosting:
+        print("jigkit: no guided hosting for this project yet — plan marks it guided; ask the assistant for the host's own steps",
+              file=sys.stderr)
+        return 3
+    findings, facts = deploy.readiness(root)
+    blocks = [x for x in findings if x["severity"] == "block"]
+    ready = not blocks
+    lines = [f"jigkit deploy — {'READY ✓' if ready else 'NOT READY ✗'}   ({deploy.HOSTS[hosting]['name']}, {facts['repo'] or 'no repository'})"]
+    for x in findings:
+        why, fix = deploy.EXPLAIN.get(x["id"], ("", ""))
+        lines += [f"  {'✗' if x['severity'] == 'block' else '~'} {x['id']:<12} {x['detail']}", f"      why: {why}", f"      fix: {fix}"]
+    lines.append(f"  settings the host will ask for: {', '.join(facts['env']) if facts['env'] else 'none'}")
+    if ready:
+        lines.append("  steps (a person does these; jigkit does not press Deploy):")
+        for i, s in enumerate(deploy.steps(hosting, facts), 1):
+            lines += [f"  {i}. {s['title']}", f"     {s['what']}"]
+    _out(args, {"hosting": hosting, "ready": ready, "findings": findings, "env": facts["env"], "repo": facts["repo"],
+                "steps": deploy.steps(hosting, facts) if ready else []}, "\n".join(lines))
+    return 0 if ready else 1
+
+
 def cmd_status(args):
     f = status.facts(_root(args))
     step, what, command = status.next_step(f)
@@ -483,6 +530,9 @@ def main(argv=None):
     sub.add_parser("plan")
     p = sub.add_parser("new")
     p.add_argument("--stack", help="override the stack from product.md (ready stacks only)")
+    p = sub.add_parser("deploy")
+    p.add_argument("--url", help="the live address to check after deploying")
+    p.add_argument("--no-history", action="store_true")
     p = sub.add_parser("hook")
     p.add_argument("event", choices=["stop"])
     # --json / --root are accepted before or after the sub-command
@@ -491,7 +541,7 @@ def main(argv=None):
     rest = [a for a in argv if a != "--json"]
     args = ap.parse_args(globals_ + rest)
     handler = {"detect": cmd_detect, "config": cmd_config, "done": cmd_done, "weaken": cmd_weaken, "journey": cmd_journey, "refs": cmd_refs, "launch": cmd_launch,
-               "log-fix": cmd_log_fix, "history": cmd_history, "doctor": cmd_doctor, "status": cmd_status, "plan": cmd_plan, "new": cmd_new, "hook": cmd_hook}[args.cmd]
+               "log-fix": cmd_log_fix, "history": cmd_history, "doctor": cmd_doctor, "status": cmd_status, "plan": cmd_plan, "new": cmd_new, "deploy": cmd_deploy, "hook": cmd_hook}[args.cmd]
     try:
         return handler(args)
     except ValueError as e:
