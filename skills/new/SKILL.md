@@ -1,0 +1,30 @@
+---
+name: new
+description: Creates the project from the plan — runs the official generator for the chosen stack, adds jigkit's recipe (tests, journeys, lint, typecheck, CI, metadata, legal drafts, project rules), installs, makes the first commit, writes the jigkit config and only reports success when /jigkit:done approves the fresh project. Use for "/jigkit:new", "create the project", "set it up", "start building", after /jigkit:plan.
+---
+
+# new — the project, created and approved
+
+Run from the folder the project should live in (empty, or holding only `product.md`). Use `python` if `python3` is not found:
+
+```
+python3 "${CLAUDE_PLUGIN_ROOT}/lib/jk.py" new
+```
+
+The stack comes from `product.md` through `plan` (the `app` part). Without a `product.md`, pass `--stack nextjs`. Exit code: 0 created, 3 failed — the output names the step.
+
+Tell the person before starting: it takes **5–10 minutes**, downloads packages and a browser for the tests, and ends with the full check run (lint, typecheck, test, build, browser test). Then run it and wait; do not run other commands in the folder meanwhile.
+
+## After the run
+
+- **CREATED** — show the step list and the gate's lines as printed. Say in plain words what exists now: a website that builds, with tests, a first journey, pages for privacy and terms (drafts with `{{…}}` fields the owner fills before launch), and two commits. Then `/jigkit:start`.
+- **FAILED at a step** — show the step and the lines under it. Explain what that step was doing in one sentence. Do not retry blindly:
+  - `preflight`: a tool is missing or the folder is not empty — fix that (`/jigkit:doctor`), then run again.
+  - `generate` or `install`: usually network or a registry hiccup; run once more. If it fails the same way twice, stop and show the person the lines.
+  - `gate`: the fresh project did not pass its own checks. This is a recipe bug, not the person's fault: say so, keep the folder, and report it (the output lines are the report).
+- A `note:` line about git name and email: pass it on; it matters for the commit history, not for the site.
+
+## Rules
+
+- `new` creates only stacks that `plan` marks **ready**. For a guided stack it exits 3 and says so; do not create something else instead (a website in place of a phone app) — tell the person the honest state and ask how they want to proceed.
+- Never edit the generated tests, journeys or `.jigkit/config.json` to get the gate to pass.

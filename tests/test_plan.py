@@ -182,17 +182,11 @@ class StatusKnowsThePlan(unittest.TestCase):
         subprocess.run(["git", "init", "-q", "-b", "main"], cwd=str(d), check=True)
         write(d, {"product.md": SHOP})
         step, what, command = status.next_step(status.facts(d))
-        self.assertEqual((step, command), ("new", None))
-        self.assertIn("not built yet", what)
-
-    def test_a_finished_interview_in_an_empty_folder_asks_for_the_project_to_be_created(self):
-        import subprocess
-        d = tempdir(self)
-        subprocess.run(["git", "init", "-q", "-b", "main"], cwd=str(d), check=True)
-        write(d, {"product.md": SHOP})
+        self.assertEqual((step, command), ("new", "/jigkit:new"))
+        write(d, {"product.md": SHOP.replace("| screens | web |", "| screens | mobile |")})
         step, what, command = status.next_step(status.facts(d))
         self.assertEqual((step, command), ("new", None))
-        self.assertIn("not built yet", what)
+        self.assertIn("guided", what)
 
 
 if __name__ == "__main__":

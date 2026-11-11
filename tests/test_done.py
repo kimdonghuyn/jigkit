@@ -195,6 +195,9 @@ class SetupAndHistory(unittest.TestCase):
         self.assertIn("nodejs.org", doctor.install_hint("node", "darwin"))
         self.assertIn("xcode-select", doctor.install_hint("git", "darwin"))
         self.assertIn("apt", doctor.install_hint("python", "linux"))
+        code, out = jk(repo(self), "doctor")
+        if "node     v23" in out or "node     v21" in out:  # an odd release on this machine must be called out
+            self.assertIn("not an LTS release", out)
         for tool in doctor.INSTALL:
             for platform in ("darwin", "win32", "linux"):
                 self.assertTrue(doctor.install_hint(tool, platform))

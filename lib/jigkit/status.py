@@ -71,8 +71,10 @@ def next_step(f):
     if not f["config"] and f["plan"] is None and not f["head"]:
         return "plan", "say what you want to make — the start interview picks the environment for you", "/jigkit:plan"
     if not f["config"] and f["plan"] and not f["head"]:
-        return "new", ("create the project from the plan (project creation is " + NOT_BUILT +
-                       " — until then the assistant creates it from the recipe, then runs /jigkit:setup)"), None
+        if f["plan"].get("ready"):
+            return "new", "create the project from the plan — generator, tests, journeys, first commit, first approval", "/jigkit:new"
+        return "new", ("the plan's app has no verified recipe yet (guided) — the assistant can set it up by hand, "
+                       "unverified, then run /jigkit:setup"), None
     if not f["config"] and f["plan"] and not f["head"]:
         return "new", ("create the project from the plan (project creation is " + NOT_BUILT +
                        " — until then the assistant creates it from the recipe, then runs /jigkit:setup)"), None

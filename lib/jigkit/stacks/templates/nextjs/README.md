@@ -1,6 +1,6 @@
-# Next.js overlay (work in progress)
+# Next.js overlay
 
-Files `jigkit new nextjs` adds on top of `create-next-app` output. Verified by hand on 2026-11-09:
+Files `jk new` adds on top of `create-next-app` output. The steps below are code in `lib/jigkit/new.py` (`NEXTJS`); this file explains them. Verified by hand on 2026-11-09:
 the generated app with these files and the steps below was approved by `jk done`
 (test, typecheck, lint and build executed and passed).
 
@@ -23,4 +23,4 @@ Next.js 16 enables Cache Components by default: route segment configs (`export c
 `<Suspense>` + `await connection()` for per-request data. A full journey example (shop: browse →
 product → checkout → order) that `jk done` approved is in `docs/examples/nextjs-shop/`.
 
-Not yet wired into code: see `docs/HANDOFF.ko.md`.
+This README is not copied into the generated project; `jk new` writes the project's own.

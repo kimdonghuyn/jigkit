@@ -54,13 +54,13 @@ python3 -m unittest discover -s tests     # 112개 통과해야 정상 (Homebrew
 | 저니 검사 (`jk journey`, `done` 의 journey 줄, 단계 삭제 차단) | 완료, 테스트 16개 | `lib/jigkit/journey.py`, `tests/test_journey.py` |
 | Next.js 시작 구조 + 기본 저니(first-visit) | 빈 상태(`.next` 삭제)에서 **APPROVED** (journey, test, typecheck, lint, build, e2e) | `lib/jigkit/stacks/templates/nextjs/` |
 | 쇼핑 저니 예제 | 빈 상태에서 **APPROVED**, e2e 3회 반복 통과, 일부러 깨면 journey·e2e 둘 다 거절 | `docs/examples/nextjs-shop/` |
+| `jk new` / `/jigkit:new` (레시피 파이프라인: preflight → generate → overlay → install → git → config → gate) | 완료 (2026-11-11), 테스트 11개. **실제 생성 1회 성공** (Node 24.22, 빵집 예제): generate 16s → install 8s → gate 15s, 6개 검사 전부 통과, 커밋 2개, 작업 트리 깨끗. 바로 `launch` 를 돌리면 정확히 두 가지만 거절: 약관의 `{{…}}` 와 localhost 주소 — 둘 다 주인만 줄 수 있는 것 | `lib/jigkit/new.py`, `skills/new/` |
 | 시작 인터뷰 `/jigkit:plan` (`jk plan`, `product.md`, 결정표 `plan.derive`) | 완료 (2026-11-11), 테스트 15개. 결정표 선택(Supabase·토스/Stripe·Resend·Sentry·Vercel·Expo·FastAPI 등)은 코드에 이유와 함께. 레시피는 Next.js 만 ready | `lib/jigkit/plan.py`, `skills/plan/` |
 | 정문 `/jigkit:start` (`jk status`): 설정·저니·레퍼런스·마지막 done/launch·변경 여부를 읽고 다음 할 일 하나를 명령과 함께. 승인은 변경 **내용** 해시(`change`)에 묶여 커밋해도 유지. 웹이 아닌 프로젝트는 저니·launch 를 묻지 않음 | 완료 (2026-11-10 밤), 테스트 7개. 맨 `/jigkit` 은 플러그인 명령 규칙상 불가능해서 `start` | `lib/jigkit/status.py`, `skills/start/` |
 | `launch` 승인 범위 정직 표시 (안 본 것을 매번 출력) | 완료 | `launch.NOT_CHECKED` |
 | 설치 길: README 설치 명령 수정(검증됨: 임시 HOME 에서 marketplace add + install 성공, hooks.json 캐시에 포함), `doctor` 가 Node 확인·OS 별 설치 안내, 비개발자용 "처음이라면" 절 | 완료 (2026-11-10 밤). 남은 것: **저장소 공개 전환은 사용자가 결정** — 공개 전까지는 아무도 설치 못 함 | `README*.md`, `lib/jigkit/doctor.py`, `skills/doctor/SKILL.md` |
 | 자동 `done` 훅 (Stop) | 완료 (2026-11-10 밤, 개인 노트북), 테스트 5개. 변경 없음·설정 없음이면 조용, 승인된 변경은 재실행 안 함, 세션당 연속 3회까지 차단 | `hooks/hooks.json`, `cli.py cmd_hook`, `tests/test_hook.py` |
 | `done` 의 "바꾸기 전 테스트를 새 코드에" 실행 검사 (`tests-made-green`) | 완료, 테스트 7개. 패턴이 못 잡던 꼼수 5종(try/except·동어반복·mock·조기 return·허용 오차)과 "기대값 변경+소스 한 줄" 모두 거절 확인 | `lib/jigkit/before.py`, `tests/test_before.py` |
-| `jk new` 코드와 `/jigkit:new` 스킬 | **아직 없음.** | |
 | FastAPI, Vite 게임, Spring Boot | 아직 시작 전. 버전·옵션 조사만 끝남 | 아래 "조사 결과" |
 | ② 디자인 단계: 저니 → 레퍼런스 후보 모으기 → 번호로 고르기 (`/jigkit:design`, `jk refs`, `jk refs board`, `references/candidates/*.json`) | 완료, 테스트 14개. 쇼핑 예제에서 **실제로 사용자가 고름**(Land-book 후보 12개 → 8번 Dilling) | `skills/design/`, `lib/jigkit/refs.py` |
 | ② 디자인 단계: 시안 → 고르기 → 적용 | 쇼핑 예제에서 손으로 한 번 함(시안 4개 → D1 → 화면 4개 적용, done·launch 승인). **아직 코드·스킬 단계로는 없음** | `docs/examples/nextjs-shop/design/drafts.html` |
@@ -82,7 +82,7 @@ python3 -m unittest discover -s tests     # 112개 통과해야 정상 (Homebrew
    - 쇼핑 예제는 지어낸 상점임을 계속 표시. 실제 아이디어로 시작 인터뷰 시험은 사용자와 함께.
 1. ~~`/jigkit:launch`~~ 완료 (2026-11-10). 남은 것: 성능(Core Web Vitals)·접근성 자동 검사(브라우저 필요), sitemap 에서 공개 페이지를 빼서 통과시키는 우회 감지.
 2. ~~자동 `done` 훅, 정문~~ 완료 (2026-11-10).
-3. ~~시작 인터뷰~~ 완료 (2026-11-11). `jk new`: `product.md` 와 `jk plan` 의 환경을 읽어 ready 부분을 생성(지금은 Next.js 템플릿). guided 부분은 설정 안내만. 실패하면 어느 단계인지 보여 주고 종료 코드 3.
+3. ~~시작 인터뷰, `jk new`~~ 완료 (2026-11-11). 남은 것: guided 부분(DB·로그인·결제·메일)의 레시피를 하나씩 — 다음은 실제 요청으로 정함.
 4. 배포 안내, 쉬운 말 모드(`done` 의 약해진 테스트 설명·추천 답), 구조 규칙 코드화.
 5. 기존 스킬 수정(setup·fix·doctor·design·설명 문구), README 설치 명령 수정, 로드맵 재작성.
 6. 스킬 eval, E3(같은 품질)·E4(실태 조사) 실험.
@@ -116,6 +116,7 @@ python3 -m unittest discover -s tests     # 112개 통과해야 정상 (Homebrew
 - **2026-11-10 밤 (개인 노트북에서 코드를 직접 돌려 본 평가):**
   - 패턴 탐지기는 "기대값 변경 + 소스 한 줄"을 notice 로 강등해 **승인**했다. 에이전트의 기본 흐름(소스 조금 고치고 기대값 맞추기)이 그대로 통과하는 구멍. 이제 `before.py` 가 실행으로 잡는다.
   - `.pyc` 는 소스 mtime(초)+크기로 캐시를 판단한다. 같은 초에 같은 크기로 바뀐 파일은 옛 바이트코드가 실행된다. 되돌린 파일의 mtime 은 2000-01-01 로 고정.
+  - **`jk new` 를 개인 노트북에서 처음 돌리며 (2026-11-11):** npm 10.8.2 는 vitest 의 peer 의존성에서 죽는다(`Cannot read properties of null (reading 'edgesOut')`, 10.9 에서 수정). 레시피는 npm < 10.9 면 설치 단계만 `npx -y npm@11` 로 돌린다. Node 23.7(홀수, 비 LTS)에선 jsdom 의 undici 가 zlib zstd API 를 못 찾아 vitest 워커가 전부 죽는다. 사전 점검은 **Node LTS(짝수 메이저 22 이상)** 를 요구하고 doctor 도 홀수 버전을 경고한다. 노트북은 `~/.nvm/versions/node/v24.22.0` 을 PATH 앞에 붙여 검증.
   - `--plugin-dir` 로 올린 폴더 안의 파일은 Claude Code 가 "sensitive" 로 보고 편집을 거부하며, 헤드리스에서는 거부 하나에 10분 넘게 기다린다. 실험 실행 폴더는 레포 밖에.
   - 여러 세션이 같은 순간 Stop 하면 공유 캐시 파일이 서로 덮어쓴다. 프로젝트별 파일로 분리.
   - 쇼핑 예제의 레퍼런스 후보 12개는 전부 Land-book 북유럽 미니멀이라 "사람이 고른다"는 말이 무색했다. 파일은 지웠고 기능은 남겼다. 다음에 모을 때는 갤러리 2곳 이상·분위기 2종 이상.

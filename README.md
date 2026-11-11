@@ -32,6 +32,7 @@ If a rule can be code, it is code. A model's answer is checked by code before it
 |---|---|
 | `/jigkit:start` | The front door: where this project stands and the one thing to do next, with its command. Reads only |
 | `/jigkit:plan` | The start interview: who it is for, what it does, ten fixed answers, the first journey — then the environment that fits (app, hosting, database, sign-in, payments, mail, analytics, errors, uptime, backups), each part with a reason and a grade: **ready** (a verified recipe) or **guided** (no recipe yet, so unverified). Nobody is asked to pick a stack |
+| `/jigkit:new` | Creates the project from the plan: the official generator, then jigkit's recipe (tests, a first journey with its browser test, lint, typecheck, CI, metadata, legal drafts, project rules), install, first commit, jigkit config — and it counts as created only when `done` approves it. Fails at a named step or not at all. Ready today: a Next.js website |
 | `/jigkit:setup` | Detects your stack, test/build/lint commands and how you deploy, then saves them to `.jigkit/config` so everyone runs the same checks |
 | `/jigkit:done` | Runs the real checks on the current change, runs the tests *as they were before* against the new code, flags weakened tests, checks user journeys, and returns approved / rejected / unverified |
 | `/jigkit:design` | Journey first (steps, screens, when each piece of data is needed), then real reference screens you pick for every step — checked as code: every screen covered, at least two products, no copying one app |

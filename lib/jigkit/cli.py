@@ -12,6 +12,7 @@
   doctor
   status                         where this project stands and the one thing to do next (reads only)
   plan                           read product.md (the start interview) and show the environment it leads to
+  new [--stack S]                create the project here from the plan's ready stack; exit 3 names the failed step
   hook stop                      Stop hook: reads the hook payload on stdin; blocks the turn when `done` rejects
 
 Add --json for machine-readable output. `done` exits 0 approved, 1 rejected, 2 unverified, 3 setup error.
@@ -23,7 +24,7 @@ import sys
 import time
 from pathlib import Path
 
-from . import before, checks, config, detect, doctor, gitutil, history, journey, launch, plan, refs, status, verdict, weaken
+from . import before, checks, config, detect, doctor, gitutil, history, journey, launch, new, plan, refs, status, verdict, weaken
 
 FIX_CAUSES = {"requirement-missed", "design-missed", "implementation-bug", "data", "deploy-environment",
               "external-service", "misunderstanding", "not-a-bug", "other"}
@@ -409,6 +410,25 @@ def cmd_plan(args):
     return 1 if missing else 0
 
 
+def cmd_new(args):
+    target = Path(args.root).resolve()
+    product = plan.load(target)
+    stack = args.stack
+    if not stack and product is not None:
+        env = plan.derive(product["answers"]) if not plan.problems(product) else []
+        app = next((e for e in env if e["part"] == "app"), None)
+        if app is None:
+            print(f"jigkit: finish the interview first — `jk plan` lists what is missing", file=sys.stderr)
+            return 3
+        stack = app["choice"]
+    if not stack:
+        print("jigkit: no product.md here — run /jigkit:plan first, or pass --stack nextjs", file=sys.stderr)
+        return 3
+    report = new.run(target, stack, product, log=None if args.json else lambda m: print(m, flush=True))
+    _out(args, {"stack": stack, "target": str(target), **report}, "\n".join(new.report_lines(target, stack, report)))
+    return 0 if report["ok"] else 3
+
+
 def cmd_status(args):
     f = status.facts(_root(args))
     step, what, command = status.next_step(f)
@@ -461,6 +481,8 @@ def main(argv=None):
     sub.add_parser("doctor")
     sub.add_parser("status")
     sub.add_parser("plan")
+    p = sub.add_parser("new")
+    p.add_argument("--stack", help="override the stack from product.md (ready stacks only)")
     p = sub.add_parser("hook")
     p.add_argument("event", choices=["stop"])
     # --json / --root are accepted before or after the sub-command
@@ -469,7 +491,7 @@ def main(argv=None):
     rest = [a for a in argv if a != "--json"]
     args = ap.parse_args(globals_ + rest)
     handler = {"detect": cmd_detect, "config": cmd_config, "done": cmd_done, "weaken": cmd_weaken, "journey": cmd_journey, "refs": cmd_refs, "launch": cmd_launch,
-               "log-fix": cmd_log_fix, "history": cmd_history, "doctor": cmd_doctor, "status": cmd_status, "plan": cmd_plan, "hook": cmd_hook}[args.cmd]
+               "log-fix": cmd_log_fix, "history": cmd_history, "doctor": cmd_doctor, "status": cmd_status, "plan": cmd_plan, "new": cmd_new, "hook": cmd_hook}[args.cmd]
     try:
         return handler(args)
     except ValueError as e:

@@ -85,6 +85,9 @@ def run(cwd="."):
         add("node", "warn", "not found", f"needed for web projects (Next.js) — {install_hint('node')}")
     elif major < NODE_MIN:
         add("node", "warn", out, f"Next.js needs Node {NODE_MIN} or newer — {install_hint('node')}")
+    elif major % 2 == 1:
+        add("node", "warn", out, f"{out} is not an LTS release (odd number); packages break in small ways on it — "
+                                 f"install the LTS (22 or 24): {install_hint('node')}")
     else:
         add("node", "ok", out)
     if shutil.which("gh"):
