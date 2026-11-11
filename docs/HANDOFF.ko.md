@@ -56,6 +56,7 @@ python3 -m unittest discover -s tests     # 112개 통과해야 정상 (Homebrew
 | 저니 검사 (`jk journey`, `done` 의 journey 줄, 단계 삭제 차단) | 완료, 테스트 16개 | `lib/jigkit/journey.py`, `tests/test_journey.py` |
 | Next.js 시작 구조 + 기본 저니(first-visit) | 빈 상태(`.next` 삭제)에서 **APPROVED** (journey, test, typecheck, lint, build, e2e) | `lib/jigkit/stacks/templates/nextjs/` |
 | 쇼핑 저니 예제 | 빈 상태에서 **APPROVED**, e2e 3회 반복 통과, 일부러 깨면 journey·e2e 둘 다 거절 | `docs/examples/nextjs-shop/` |
+| `/jigkit:screen` (`jk screen [--url]`) | 완료 (2026-11-12), 테스트 7개 + 실제 실행(빵집 예제 3페이지×3폭 26초). 첫 실행에서 템플릿 푸터 링크 20px 탭 타깃을 잡아 44px 로 고침. 시작 페이지의 빈 구간 경고는 내용이 없어서 나는 것이라 그대로 둠 | `lib/jigkit/screen.py`, `skills/screen/` |
 | 쉬운 말 모드 (`lib/jigkit/plain.py`, `done` 의 `in plain words:` 블록, 탐지·실패 검사마다 무슨 일·추천 답) | 완료 (2026-11-12). `setup` 은 찾은 검사를 그대로 쓰고 못 찾을 때만 질문 | `lib/jigkit/plain.py`, `skills/done/`, `skills/setup/` |
 | `/jigkit:deploy` (`jk deploy [--url]`) | 완료 (2026-11-12), 테스트 10개. 배포는 사람이 누르고 jigkit 은 전(승인·푸시·비밀 파일·설정 목록)과 후(실제 주소 검사)를 코드로. 단계는 Vercel 만 | `lib/jigkit/deploy.py`, `skills/deploy/` |
 | `jk new` / `/jigkit:new` (레시피 파이프라인: preflight → generate → overlay → install → git → config → gate) | 완료 (2026-11-11), 테스트 11개. **실제 생성 1회 성공** (Node 24.22, 빵집 예제): generate 16s → install 8s → gate 15s, 6개 검사 전부 통과, 커밋 2개, 작업 트리 깨끗. 바로 `launch` 를 돌리면 정확히 두 가지만 거절: 약관의 `{{…}}` 와 localhost 주소 — 둘 다 주인만 줄 수 있는 것 | `lib/jigkit/new.py`, `skills/new/` |
@@ -83,7 +84,8 @@ python3 -m unittest discover -s tests     # 112개 통과해야 정상 (Homebrew
    - 디자인 관문을 코드로: 고른 디자인 기록(`references/*.md`의 주 레퍼런스)이 없으면 `launch` 가 승인하지 않게.
    - `launch` 의 "APPROVED" 범위를 정직하게 표시(검색·공유·법적 항목만, 화면 품질은 안 봄).
    - 화면 품질 검사(브라우저): 대비, 휴대폰 가로 넘침, 작은 글자·버튼, 깨진 이미지.
-     **→ 확장 (2026-11-12, 사용자 제안):** 랜딩을 만들며 쓴 디자인 검사기(taste-skill `inspect.mjs`)와 apple-design 원칙 중 코드로 잴 수 있는 것을 `jk screen`(가칭)으로. 템플릿에 이미 Playwright+chromium 이 있으니 그걸로 1440·768·390 에서 찍고 잰다. 항목: 제목 3줄 이상, 양쪽 여백 불일치, 가로 스크롤, 대비 4.5:1 미만, 13px 미만 글자, 44px 미만 탭 타깃, 빈 구간(반 화면 이상), 한쪽에 몰린 섹션, 섹션 제목 없음, 이미지 깨짐, 이모지·그라데이션·휴지 그림자 같은 "AI 티", reduced-motion 에서 숨겨진 글, `:active` 반응 없는 버튼, transform·opacity 외 속성 애니메이션. 검사기 코드는 가져오지 않고(남의 스킬) 규칙만 우리 식으로 구현. 결과는 launch 처럼 why/fix 쉬운 말로. 판정 상자: ① 코드. 디자인 "좋음/나쁨"은 재지 않는다 — 측정 가능한 것만.
+     **→ 완료 (2026-11-12): `jk screen`.** 아래 항목 중 `:active` 반응과 transform·opacity 외 애니메이션 검사는 아직 없음(측정 방법이 불확실).
+     **원래 메모 (2026-11-12, 사용자 제안):** 랜딩을 만들며 쓴 디자인 검사기(taste-skill `inspect.mjs`)와 apple-design 원칙 중 코드로 잴 수 있는 것을 `jk screen`(가칭)으로. 템플릿에 이미 Playwright+chromium 이 있으니 그걸로 1440·768·390 에서 찍고 잰다. 항목: 제목 3줄 이상, 양쪽 여백 불일치, 가로 스크롤, 대비 4.5:1 미만, 13px 미만 글자, 44px 미만 탭 타깃, 빈 구간(반 화면 이상), 한쪽에 몰린 섹션, 섹션 제목 없음, 이미지 깨짐, 이모지·그라데이션·휴지 그림자 같은 "AI 티", reduced-motion 에서 숨겨진 글, `:active` 반응 없는 버튼, transform·opacity 외 속성 애니메이션. 검사기 코드는 가져오지 않고(남의 스킬) 규칙만 우리 식으로 구현. 결과는 launch 처럼 why/fix 쉬운 말로. 판정 상자: ① 코드. 디자인 "좋음/나쁨"은 재지 않는다 — 측정 가능한 것만.
    - 쇼핑 예제는 지어낸 상점임을 계속 표시. 실제 아이디어로 시작 인터뷰 시험은 사용자와 함께.
 1. ~~`/jigkit:launch`~~ 완료 (2026-11-10). 남은 것: 성능(Core Web Vitals)·접근성 자동 검사(브라우저 필요), sitemap 에서 공개 페이지를 빼서 통과시키는 우회 감지.
 2. ~~자동 `done` 훅, 정문~~ 완료 (2026-11-10).

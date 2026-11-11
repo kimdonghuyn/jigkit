@@ -14,6 +14,7 @@
   plan                           read product.md (the start interview) and show the environment it leads to
   new [--stack S]                create the project here from the plan's ready stack; exit 3 names the failed step
   deploy [--url URL]             before: is it ready to go online, and the steps; after: check the live address
+  screen [--url URL]             what a person sees at 1440/768/390: headlines, overflow, contrast, tap targets, images, screenshots
   hook stop                      Stop hook: reads the hook payload on stdin; blocks the turn when `done` rejects
 
 Add --json for machine-readable output. `done` exits 0 approved, 1 rejected, 2 unverified, 3 setup error.
@@ -25,7 +26,7 @@ import sys
 import time
 from pathlib import Path
 
-from . import before, checks, config, deploy, detect, doctor, gitutil, history, journey, launch, new, plan, plain, refs, status, verdict, weaken
+from . import before, checks, config, deploy, detect, doctor, gitutil, history, journey, launch, new, plan, plain, refs, screen, status, verdict, weaken
 
 FIX_CAUSES = {"requirement-missed", "design-missed", "implementation-bug", "data", "deploy-environment",
               "external-service", "misunderstanding", "not-a-bug", "other"}
@@ -480,6 +481,62 @@ def cmd_deploy(args):
     return 0 if ready else 1
 
 
+def cmd_screen(args):
+    """What a person sees, measured in the project's own browser at three widths."""
+    started = time.monotonic()
+    root = _root(args)
+    cfg = config.load(root) or {}
+    if not screen.playwright_core(root):
+        print("jigkit: " + screen.run(root, "")[1], file=sys.stderr)
+        return 3
+    setup_tail, measures, problem = "", [], None
+    if args.url:
+        target = args.url
+        measures, problem = screen.run(root, args.url)
+    else:
+        build, start = launch.serve_commands(root, cfg, detect.detect(root)["stacks"])
+        if not start:
+            print("jigkit: no way to start this site found — pass --url <address>, or set "
+                  '"launch": {"build": "…", "start": "… {port}"} in .jigkit/config.json', file=sys.stderr)
+            return 3
+        with launch.serve(root, build, start) as (base, tail):
+            target, setup_tail = base or "(local build)", tail
+            if base:
+                measures, problem = screen.run(root, base)
+    findings = screen.findings_from(measures) if measures else []
+    blocks = [f for f in findings if f["severity"] == "block"]
+    if problem or not measures:
+        result, reasons = verdict.UNVERIFIED, [problem or setup_tail.splitlines()[0] if (problem or setup_tail) else "nothing was measured"]
+    elif blocks:
+        result, reasons = verdict.REJECTED, [f"{len({f['id'] for f in blocks})} kind(s) of screen problem"]
+    else:
+        result, reasons = verdict.APPROVED, [f"{len(measures)} page-width(s) measured, nothing measurable is broken"]
+    shots = [m["shot"] for m in measures if m.get("ok")]
+    record = {"kind": "screen", "verdict": result, "reasons": reasons, "target": target, "head": gitutil.head(root),
+              "findings": findings, "screens": shots, "total_seconds": round(time.monotonic() - started, 3)}
+    if not args.no_history:
+        history.append(root, record)
+    mark = {"approved": "APPROVED ✓", "rejected": "REJECTED ✗", "unverified": "UNVERIFIED ?"}[result]
+    widths = sorted({m["width"] for m in measures})
+    lines = [f"jigkit screen — {mark}   ({len({m['url'] for m in measures})} page(s) × {', '.join(map(str, widths)) or '-'} px at {target})"]
+    by_id = {}
+    for f in findings:
+        by_id.setdefault((f["severity"], f["id"]), []).append(f)
+    for (severity, fid), group in sorted(by_id.items(), key=lambda x: (x[0][0] != "block", x[0][1])):
+        spots = list(dict.fromkeys(f["where"] + (f" ({f['detail']})" if f["detail"] else "") for f in group))
+        where = ", ".join(spots[:3]) + (f" and {len(spots) - 3} more" if len(spots) > 3 else "")
+        why, fix = screen.EXPLAIN.get(fid, ("", ""))
+        lines += [f"  {'✗' if severity == 'block' else '~'} {fid:<16} {where}", f"      why: {why}", f"      fix: {fix}"]
+    lines += [f"  why: {r}" for r in reasons]
+    if shots:
+        lines.append(f"  screenshots: {Path(shots[0]).parent.relative_to(root).as_posix()}/ ({len(shots)} files) — look at them")
+    lines.append("  not measured: whether the design is good, consistent or on brand — a person judges that from the screenshots")
+    if setup_tail:
+        lines += ["  " + l for l in setup_tail.splitlines()]
+    _out(args, {**record, "explain": {fid: screen.EXPLAIN.get(fid) for _, fid in by_id}}, "\n".join(lines))
+    return verdict.EXIT_CODE[result]
+
+
 def cmd_status(args):
     f = status.facts(_root(args))
     step, what, command = status.next_step(f)
@@ -534,6 +591,9 @@ def main(argv=None):
     sub.add_parser("plan")
     p = sub.add_parser("new")
     p.add_argument("--stack", help="override the stack from product.md (ready stacks only)")
+    p = sub.add_parser("screen")
+    p.add_argument("--url", help="check a live address instead of building and starting the site locally")
+    p.add_argument("--no-history", action="store_true")
     p = sub.add_parser("deploy")
     p.add_argument("--url", help="the live address to check after deploying")
     p.add_argument("--no-history", action="store_true")
@@ -545,7 +605,7 @@ def main(argv=None):
     rest = [a for a in argv if a != "--json"]
     args = ap.parse_args(globals_ + rest)
     handler = {"detect": cmd_detect, "config": cmd_config, "done": cmd_done, "weaken": cmd_weaken, "journey": cmd_journey, "refs": cmd_refs, "launch": cmd_launch,
-               "log-fix": cmd_log_fix, "history": cmd_history, "doctor": cmd_doctor, "status": cmd_status, "plan": cmd_plan, "new": cmd_new, "deploy": cmd_deploy, "hook": cmd_hook}[args.cmd]
+               "log-fix": cmd_log_fix, "history": cmd_history, "doctor": cmd_doctor, "status": cmd_status, "plan": cmd_plan, "new": cmd_new, "deploy": cmd_deploy, "screen": cmd_screen, "hook": cmd_hook}[args.cmd]
     try:
         return handler(args)
     except ValueError as e:

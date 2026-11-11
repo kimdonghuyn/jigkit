@@ -28,10 +28,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full flex flex-col">
         <div className="flex-1">{children}</div>
-        <footer className="mx-auto flex w-full max-w-3xl gap-6 px-6 py-8 text-sm text-zinc-600">
+        <footer className="mx-auto flex w-full max-w-3xl items-center gap-6 px-6 py-4 text-sm text-zinc-600">
           <span>© {site.name}</span>
-          <Link href="/privacy">Privacy policy</Link>
-          <Link href="/terms">Terms of use</Link>
+          <Link href="/privacy" className="inline-flex min-h-11 items-center">Privacy policy</Link>
+          <Link href="/terms" className="inline-flex min-h-11 items-center">Terms of use</Link>
         </footer>
       </body>
     </html>

@@ -30,6 +30,8 @@ EXPLAIN = {
                "Run /jigkit:launch and fix what it reports."),
     "secrets": ("A file of secrets is saved in git. Anyone who can read the repository can read the keys.",
                 "Remove it from git (git rm --cached <file>), add it to .gitignore, and change the keys it contained."),
+    "screen": ("Nobody has looked at the site at phone width with the screen check; a page can pass launch and still be broken to look at.",
+               "Run /jigkit:screen and look at the screenshots."),
     "node": ("Without a pinned Node version the host may build with a different one than this computer.",
              "Add a .nvmrc file with the Node major version (for example 24)."),
 }
@@ -115,6 +117,8 @@ def readiness(root):
         add("secrets", "block", ", ".join(secrets[:3]))
     if f["web"] and not (root / ".nvmrc").exists():
         add("node", "warn", "no .nvmrc")
+    if f["web"] and not any(r.get("kind") == "screen" and r.get("verdict") == verdict.APPROVED for r in history.read(root)):
+        add("screen", "warn", "no approved screen check")
     repo = re.sub(r"^.*github\.com[:/]", "", remote).removesuffix(".git") if "github.com" in remote else None
     return out, {"remote": remote, "repo": repo, "env": env_keys(root), "web": f["web"], "facts": f}
 

@@ -38,7 +38,7 @@ NEXTJS = {
                 "jsdom@31.0.0 @testing-library/react@16.3.3 @testing-library/dom @testing-library/jest-dom@7.0.1 @playwright/test@1.65.0",
                 "npx playwright install chromium"],
     "scripts": {"test": "vitest run", "typecheck": "next typegen && tsc --noEmit", "e2e": "playwright test"},
-    "gitignore": ["test-results/", "playwright-report/", "references/captures/"],
+    "gitignore": ["test-results/", "playwright-report/", "references/captures/", ".jigkit/screens/"],
     "include": ["e2e"],
 }
 
