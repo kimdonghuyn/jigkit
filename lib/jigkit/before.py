@@ -26,6 +26,14 @@ from pathlib import Path
 from . import checks, verdict, weaken
 
 KIND = "tests-made-green"
+# Byproducts of running a suite, not tests: swapping them would trigger a second run on every change.
+BYPRODUCT_DIRS = {"__pycache__", "node_modules", ".pytest_cache", ".mypy_cache", ".ruff_cache", "coverage", ".nyc_output"}
+BYPRODUCT_SUFFIXES = {".pyc", ".pyo", ".log"}
+
+
+def _byproduct(path):
+    parts = path.replace("\\", "/").split("/")
+    return bool(set(parts[:-1]) & BYPRODUCT_DIRS) or Path(parts[-1]).suffix in BYPRODUCT_SUFFIXES
 
 
 def _show(root, base, path):
@@ -46,7 +54,7 @@ def changed_test_files(diff, untracked):
     out = []
     for path, f in weaken.parse_diff(diff).items():
         old, new = f["from"], path
-        if not (weaken.is_test_path(old) or weaken.is_test_path(new)):
+        if not (weaken.is_test_path(old) or weaken.is_test_path(new)) or _byproduct(new):
             continue
         if f["deleted"]:
             out.append((old, None))
@@ -54,7 +62,7 @@ def changed_test_files(diff, untracked):
             out.append((None, new))
         else:
             out.append((old, new))
-    out += [(None, p) for p in untracked if weaken.is_test_path(p)]
+    out += [(None, p) for p in untracked if weaken.is_test_path(p) and not _byproduct(p)]
     return out
 
 

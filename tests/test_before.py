@@ -67,10 +67,12 @@ class TestsMadeGreen(unittest.TestCase):
         write(d, {"tests/test_moved.py": "import unittest\n\n\nclass T(unittest.TestCase):\n    def test_total(self):\n        self.assertEqual(1, 1)\n",
                   "tests/test_new.py": "import unittest\n\n\nclass T(unittest.TestCase):\n    def test_n(self):\n        self.assertTrue(True)\n",
                   "tests/fixture.bin": "\x00\x01\x02"})
-        snapshot = {p.relative_to(d).as_posix(): p.read_bytes() for p in (d / "tests").rglob("*") if p.is_file()}
+        tree = lambda: {p.relative_to(d).as_posix(): p.read_bytes() for p in (d / "tests").rglob("*")
+                        if p.is_file() and "__pycache__" not in p.parts}  # the suite's own .pyc files are not ours
+        snapshot = tree()
         code, out = jk(d, "done")
         self.assertEqual(code, 1, out)  # the moved test was emptied and test_old deleted: the old suite fails on this code
-        after = {p.relative_to(d).as_posix(): p.read_bytes() for p in (d / "tests").rglob("*") if p.is_file()}
+        after = tree()
         self.assertEqual(after, snapshot)
         self.assertFalse((d / TEST).exists())
         self.assertFalse((d / "tests/test_old.py").exists())
@@ -111,6 +113,12 @@ class ShortcutsThePatternsMiss(unittest.TestCase):
 
 
 class ChangedTestFiles(unittest.TestCase):
+    def test_byproducts_of_a_run_are_not_test_files(self):
+        # On CI (no PYTHONDONTWRITEBYTECODE) the first run wrote tests/__pycache__/*.pyc; those untracked files
+        # looked like changed tests, so every later `done` ran the suite twice.
+        self.assertEqual(before.changed_test_files("", ["tests/__pycache__/test_a.cpython-39.pyc", "tests/.pytest_cache/v/x",
+                                                        "tests/test_a.py"]), [(None, "tests/test_a.py")])
+
     def test_kinds(self):
         diff = ("diff --git a/tests/a.test.js b/tests/a.test.js\n--- a/tests/a.test.js\n+++ b/tests/a.test.js\n@@ -1 +1 @@\n-x\n+y\n"
                 "diff --git a/tests/b.test.js b/tests/b.test.js\ndeleted file mode 100644\n--- a/tests/b.test.js\n+++ /dev/null\n@@ -1 +0,0 @@\n-x\n"
