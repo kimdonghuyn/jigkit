@@ -86,6 +86,9 @@ class DoneCommand(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("REJECTED", out)
         self.assertIn("boom", out)
+        self.assertIn("in plain words:", out)
+        self.assertIn("style and safety rules", out)  # lint, explained for a person who does not read logs
+        self.assertIn("Nothing for you to decide", out)
         self.assertEqual(history.stats(history.read(d))["claimed_done_but_not_approved"], 1)
 
     def test_nothing_executed_is_unverified_not_passed(self):
@@ -94,6 +97,7 @@ class DoneCommand(unittest.TestCase):
         code, out = jk(d, "done", "--only", "lint")
         self.assertEqual(code, 2)
         self.assertIn("UNVERIFIED", out)
+        self.assertIn("No check ran", out)
 
     def test_weakened_tests_block_until_a_reason_is_given(self):
         d = repo(self, {"tests/test_a.py": "def test_a():\n    assert f() == 1\n"})
@@ -102,6 +106,8 @@ class DoneCommand(unittest.TestCase):
         code, out = jk(d, "done")
         self.assertEqual(code, 1, out)
         self.assertIn("removed-assertion", out)
+        self.assertIn("A check inside a test was deleted", out)
+        self.assertIn("Recommended: restore the check", out)  # the person hears the recommended answer first
         code, out = jk(d, "done", "--accept-test-changes", "test moved to test_b.py")
         self.assertEqual(code, 0, out)
         self.assertEqual(history.read(d)[-1]["accepted_test_changes"], "test moved to test_b.py")
@@ -112,8 +118,10 @@ class DoneCommand(unittest.TestCase):
         code, out = jk(d, "done")
         self.assertEqual(code, 0, out)
         self.assertIn("no tests — build/lint only", out)
+        self.assertIn("only 'it builds' is known", out)
         rec = history.read(d)[-1]
         self.assertFalse(rec["tested"])
+        self.assertEqual(len(rec["plain"]), 1)
         self.assertEqual(history.stats(history.read(d))["approved_without_tests"], 1)
         config(d, [{"name": "test:web", "run": PY_OK}])
         code, out = jk(d, "done")

@@ -25,7 +25,7 @@ import sys
 import time
 from pathlib import Path
 
-from . import before, checks, config, deploy, detect, doctor, gitutil, history, journey, launch, new, plan, refs, status, verdict, weaken
+from . import before, checks, config, deploy, detect, doctor, gitutil, history, journey, launch, new, plan, plain, refs, status, verdict, weaken
 
 FIX_CAUSES = {"requirement-missed", "design-missed", "implementation-bug", "data", "deploy-environment",
               "external-service", "misunderstanding", "not-a-bug", "other"}
@@ -145,7 +145,8 @@ def run_done(root, cfg, base_arg=None, only=None, accept_reason=None, claimed_do
               "change": gitutil.change_id(root, base),
               "checks": [summary(r) for r in results], "before": [summary(r) for r in earlier],
               "weakened": weakened, "accepted_test_changes": accept_reason, "claimed_done": claimed_done,
-              "tested": tested, "total_seconds": round(total, 3), "overhead_seconds": overhead}
+              "tested": tested, "total_seconds": round(total, 3), "overhead_seconds": overhead,
+              "plain": [{"what": w, "next": n} for w, n in plain.lines(result, results, weakened, tested)]}
     if trigger:
         record["trigger"] = trigger
     if not no_history:
@@ -159,6 +160,9 @@ def run_done(root, cfg, base_arg=None, only=None, accept_reason=None, claimed_do
     for w in weakened:  # ! blocks approval, ~ is shown for review only
         lines.append(f"  {'!' if w['severity'] == 'block' else '~'} {w['kind']:<20} {w['file']}: {w['detail']}")
     lines += [f"  why: {x}" for x in reasons]
+    lines.append("  in plain words:")
+    for p in record["plain"]:
+        lines += [f"    {p['what']}", f"    → {p['next']}"]
     for r in results + earlier:
         if r.get("ran") and r.get("exit") != 0 and r.get("tail"):
             lines += [f"  --- {r['name']} (last lines) ---"] + ["  " + l for l in r["tail"].splitlines()]

@@ -56,6 +56,7 @@ python3 -m unittest discover -s tests     # 112개 통과해야 정상 (Homebrew
 | 저니 검사 (`jk journey`, `done` 의 journey 줄, 단계 삭제 차단) | 완료, 테스트 16개 | `lib/jigkit/journey.py`, `tests/test_journey.py` |
 | Next.js 시작 구조 + 기본 저니(first-visit) | 빈 상태(`.next` 삭제)에서 **APPROVED** (journey, test, typecheck, lint, build, e2e) | `lib/jigkit/stacks/templates/nextjs/` |
 | 쇼핑 저니 예제 | 빈 상태에서 **APPROVED**, e2e 3회 반복 통과, 일부러 깨면 journey·e2e 둘 다 거절 | `docs/examples/nextjs-shop/` |
+| 쉬운 말 모드 (`lib/jigkit/plain.py`, `done` 의 `in plain words:` 블록, 탐지·실패 검사마다 무슨 일·추천 답) | 완료 (2026-11-12). `setup` 은 찾은 검사를 그대로 쓰고 못 찾을 때만 질문 | `lib/jigkit/plain.py`, `skills/done/`, `skills/setup/` |
 | `/jigkit:deploy` (`jk deploy [--url]`) | 완료 (2026-11-12), 테스트 10개. 배포는 사람이 누르고 jigkit 은 전(승인·푸시·비밀 파일·설정 목록)과 후(실제 주소 검사)를 코드로. 단계는 Vercel 만 | `lib/jigkit/deploy.py`, `skills/deploy/` |
 | `jk new` / `/jigkit:new` (레시피 파이프라인: preflight → generate → overlay → install → git → config → gate) | 완료 (2026-11-11), 테스트 11개. **실제 생성 1회 성공** (Node 24.22, 빵집 예제): generate 16s → install 8s → gate 15s, 6개 검사 전부 통과, 커밋 2개, 작업 트리 깨끗. 바로 `launch` 를 돌리면 정확히 두 가지만 거절: 약관의 `{{…}}` 와 localhost 주소 — 둘 다 주인만 줄 수 있는 것 | `lib/jigkit/new.py`, `skills/new/` |
 | 시작 인터뷰 `/jigkit:plan` (`jk plan`, `product.md`, 결정표 `plan.derive`) | 완료 (2026-11-11), 테스트 15개. 결정표 선택(Supabase·토스/Stripe·Resend·Sentry·Vercel·Expo·FastAPI 등)은 코드에 이유와 함께. 레시피는 Next.js 만 ready | `lib/jigkit/plan.py`, `skills/plan/` |
@@ -87,7 +88,7 @@ python3 -m unittest discover -s tests     # 112개 통과해야 정상 (Homebrew
 1. ~~`/jigkit:launch`~~ 완료 (2026-11-10). 남은 것: 성능(Core Web Vitals)·접근성 자동 검사(브라우저 필요), sitemap 에서 공개 페이지를 빼서 통과시키는 우회 감지.
 2. ~~자동 `done` 훅, 정문~~ 완료 (2026-11-10).
 3. ~~시작 인터뷰, `jk new`~~ 완료 (2026-11-11). 남은 것: guided 부분(DB·로그인·결제·메일)의 레시피를 하나씩 — 다음은 실제 요청으로 정함.
-4. ~~배포 안내~~ 완료 (2026-11-12). 남은 것: 쉬운 말 모드(`done` 의 약해진 테스트 설명·추천 답), 구조 규칙 코드화.
+4. ~~배포 안내, 쉬운 말 모드~~ 완료 (2026-11-12). 남은 것: 구조 규칙 코드화(lint 규칙, `server-only`).
 5. 기존 스킬 수정(setup·fix·doctor·design·설명 문구), README 설치 명령 수정, 로드맵 재작성.
 6. 스킬 eval, E3(같은 품질)·E4(실태 조사) 실험.
 7. P1 운영 → P2 확장(설계도, 다른 스택, 디자인 시안).

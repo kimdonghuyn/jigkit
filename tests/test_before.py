@@ -31,6 +31,8 @@ class TestsMadeGreen(unittest.TestCase):
         self.assertEqual(code, 1, out)
         self.assertIn("tests-made-green", out)
         self.assertIn("tests as before", out)
+        self.assertIn("put the tests back and have the assistant fix the code", out)
+        self.assertEqual(out.count("Recommended:"), 1)  # the failing 'tests as before' run is not explained twice
         rec = history.read(d)[-1]
         self.assertEqual(rec["before"][0]["exit"], 1)
         # a human reason lifts the block, and is recorded

@@ -12,7 +12,7 @@ description: Sets up jigkit in the current project — detects the stack and the
 2. Show the user what was found as a short table — check name, command, folder, and the **reason** (the `←` part). Mention the detected stack, deploy target and repository host. If nothing was found, ask how they test, build or lint.
    - Lines marked `[optional]` (browser / end-to-end tests) are slower and need a browser; ask whether to include them.
    - Show every `!` warning. An `.env.example` without `.env.local` means a build may fail for configuration, not code — tell the user before the first run.
-3. Ask one question: use these as they are, or change something (add, remove, edit a command)?
+3. Use what was found as it is — say what was chosen and why in one line each — and write it. Ask only when nothing was found, or when the person says a command is wrong. (A person who does not know what a build command is cannot confirm one.)
    - As they are: `python3 "${CLAUDE_PLUGIN_ROOT}/lib/jk.py" config write-detected` (add `--include e2e` for chosen optional checks)
    - Changed: write the final JSON (`{"checks": [{"name": "test", "run": "npm test"}, …]}` — optional `"cwd"` per check, optional top-level `"timeout"` in seconds) to a temporary file outside the repository and run `python3 "${CLAUDE_PLUGIN_ROOT}/lib/jk.py" config write --file <that file>`.
    Keep placeholders as detected: `{python}`, `{gradlew}`, `{mvnw}` are resolved on each machine so the committed config works on macOS, Linux and Windows.

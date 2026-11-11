@@ -18,6 +18,7 @@ Pass `--claimed-done` when you (the assistant) were about to say the work is fin
 ## Rules
 
 - **Never say "done", "fixed", "works" or "passes" unless the verdict is APPROVED.** Report the verdict in the user's language, with the check lines as printed.
+- **The person may not be a developer.** The `in plain words:` block says what happened and what we recommend; give that first, in their language, before any finding id or log line. When a decision is theirs (a test change), present the recommended answer as the first choice and the alternative second; the decision is still theirs, and their words go into `--accept-test-changes` verbatim.
 - **APPROVED (no tests — build/lint only):** say exactly that — it builds and lints, but nothing verified the behaviour. Do not say it works. Offer to add a test for what was just changed (with the user's go-ahead before installing anything).
 - **Lines starting with `~`** are expected values that changed together with source code. They do not block. Point them out so the user can confirm the new values are intended.
 - **REJECTED — a check failed:** show the failing check's last lines, fix the cause (not the test), and run `done` again. Repeat until approved or until you need the user.
