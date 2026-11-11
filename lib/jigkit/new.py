@@ -67,6 +67,41 @@ PARTS = {
 - Keys live in `.env.local` (never committed) and, for the live site, in the host's environment settings.
 """,
     },
+    "toss": {
+        "choices": {"toss-payments"},
+        "template": TEMPLATES / "parts" / "toss",
+        "install": "{npm} install --save-exact --no-audit --no-fund @tosspayments/tosspayments-sdk@2.10.0 server-only@0.0.1",
+        "env": [("NEXT_PUBLIC_TOSS_CLIENT_KEY", "Toss Payments → developers.tosspayments.com → API keys → client key (test key until launch)"),
+                ("TOSS_SECRET_KEY", "Toss Payments → API keys → secret key (server only; the live key only after the contract)")],
+        "disallow": ["/pay"],
+        "rules": """
+## Toss Payments
+
+- The browser shows Toss's widget (`src/app/pay/PayWidget.tsx`, client key). Money moves only when the server
+  confirms with the secret key in `src/server/payments.ts`; the secret key never reaches the browser.
+- The amount is decided by your order code, never by the link or the browser: before `confirmPayment`, read the
+  expected amount from your own order record and refuse a mismatch (`/pay/success` has the comment where).
+- Test keys for development; the live keys and the merchant contract come at launch. Refunds and cancellations are
+  a person's decision: expose them as an action a person triggers, never automatic.
+""",
+    },
+    "resend": {
+        "choices": {"resend"},
+        "template": TEMPLATES / "parts" / "resend",
+        "install": "{npm} install --save-exact --no-audit --no-fund server-only@0.0.1",
+        "env": [("RESEND_API_KEY", "Resend → API Keys → create (sending only)"),
+                ("MAIL_FROM", "the sender, e.g. Shop <hello@yourdomain.com>; the domain is verified in Resend → Domains before launch")],
+        "disallow": [],
+        "rules": """
+## Mail (Resend)
+
+- `src/server/mail.ts` is the only place that sends email, through Resend's HTTP API; without a key it logs instead
+  of sending, so development never emails real people.
+- Send from a Server Action or `after()` (the journey's `later` timing), never from a page render. Every mail has a
+  plain-text body; HTML is optional.
+- Sign-in mail is sent by Supabase itself; this is for the app's own messages (confirmations, reminders).
+""",
+    },
 }
 
 
@@ -210,7 +245,8 @@ def overlay(ctx):
             if "disallow: []" in r:
                 robots.write_text(r.replace("disallow: []", "disallow: " + json.dumps(part["disallow"])), encoding="utf-8")
         claude = target / "CLAUDE.md"
-        if claude.exists() and part.get("rules") and "## Supabase" not in claude.read_text(encoding="utf-8"):
+        heading = next((l for l in part.get("rules", "").splitlines() if l.startswith("## ")), None)
+        if claude.exists() and heading and heading not in claude.read_text(encoding="utf-8"):
             with claude.open("a", encoding="utf-8", newline="\n") as f:
                 f.write(part["rules"])
     product = ctx.get("product") or {}

@@ -161,8 +161,23 @@ class Parts(unittest.TestCase):
 
     def test_parts_come_from_what_the_plan_chose(self):
         self.assertEqual(new.parts_for([{"part": "database", "choice": "supabase-postgres"}]), ["supabase"])
-        self.assertEqual(new.parts_for([{"part": "payments", "choice": "toss-payments"}]), [])
-        self.assertEqual(sorted(new.PARTS), ["supabase"])
+        self.assertEqual(new.parts_for([{"part": "payments", "choice": "toss-payments"}, {"part": "mail", "choice": "resend"}]), ["toss", "resend"])
+        self.assertEqual(sorted(new.PARTS), ["resend", "supabase", "toss"])
+
+    def test_the_toss_and_resend_parts_bring_server_code_with_tests(self):
+        d = tempdir(self)
+        report = new.run(d, "nextjs", PRODUCT, steps=STEPS[:3], parts=["toss", "resend"])
+        self.assertTrue(report["ok"], report)
+        for rel in ("src/server/payments.ts", "src/server/payments.test.ts", "src/app/pay/page.tsx", "src/app/pay/PayWidget.tsx",
+                    "src/app/pay/success/page.tsx", "journeys/pay.md", "e2e/pay.spec.ts", "src/server/mail.ts", "src/server/mail.test.ts"):
+            self.assertTrue((d / rel).exists(), rel)
+        env = (d / ".env.example").read_text(encoding="utf-8")
+        for key in ("NEXT_PUBLIC_TOSS_CLIENT_KEY", "TOSS_SECRET_KEY", "RESEND_API_KEY", "MAIL_FROM"):
+            self.assertIn(key + "=", env)
+        self.assertIn('disallow: ["/pay"]', (d / "src/app/robots.ts").read_text(encoding="utf-8"))
+        rules = (d / "CLAUDE.md").read_text(encoding="utf-8")
+        self.assertIn("## Toss Payments", rules)
+        self.assertIn("## Mail (Resend)", rules)
 
 
 class NewCommand(unittest.TestCase):

@@ -87,9 +87,9 @@ class Derive(unittest.TestCase):
         self.assertIn("errors", p)
         self.assertIn("backups", p)
         self.assertEqual([e["part"] for e in env if e["status"] == "ready"], ["app"])  # only the recipe we have
-        self.assertEqual([e["part"] for e in env if e["status"] == "recipe"], ["database", "sign-in"])  # generated, awaiting a real run
+        self.assertEqual([e["part"] for e in env if e["status"] == "recipe"], ["database", "sign-in", "payments", "mail"])  # generated, awaiting a real run
         s = plan.summary(env)
-        self.assertEqual((s["ready"], s["recipe"], s["guided"]), (1, 2, s["parts"] - 3))
+        self.assertEqual((s["ready"], s["recipe"], s["guided"]), (1, 4, s["parts"] - 5))
 
     def test_a_global_subscription_pays_with_stripe(self):
         self.assertEqual(parts(plan.derive(answers(money="subscription", market="global", accounts="yes")))["payments"], "stripe")
@@ -143,12 +143,14 @@ class PlanCommand(unittest.TestCase):
         self.assertEqual(code, 0, out)
         self.assertIn("✓ app        nextjs", out)
         self.assertIn("◐ database   supabase-postgres", out)
-        self.assertIn("· payments   toss-payments", out)
+        self.assertIn("◐ payments   toss-payments", out)
+        self.assertIn("· hosting    vercel", out)
         self.assertIn("not vouched for until it has", out)
         self.assertIn("UNVERIFIED until a recipe exists", out)
         data = json.loads(jk(d, "--json", "plan")[1])
         self.assertEqual(data["summary"]["ready"], 1)
-        self.assertIn("payments:toss-payments", data["summary"]["guided_parts"])
+        self.assertIn("payments:toss-payments", data["summary"]["recipe_parts"])
+        self.assertIn("hosting:vercel", data["summary"]["guided_parts"])
 
     def test_unfinished_interview_says_what_is_missing(self):
         d = repo(self)

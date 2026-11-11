@@ -41,7 +41,7 @@ ANSWERS = {q[0]: q[2] for q in QUESTIONS}
 # What jigkit can generate and has verified end to end. Everything else is guided.
 READY_STACKS = {"nextjs"}
 # Parts with a recipe that generates and passes its checks, awaiting one recorded real run.
-RECIPE_CHOICES = {"supabase-postgres", "supabase-auth"}
+RECIPE_CHOICES = {"supabase-postgres", "supabase-auth", "toss-payments", "resend"}
 
 
 def parse_text(text):
