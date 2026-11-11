@@ -43,6 +43,38 @@ NEXTJS = {
 }
 
 
+# Parts: what `plan` chose beyond the app itself, when a recipe exists for it. A part is a folder of files
+# laid over the generated app, packages to install, keys for .env.example, and pages search engines must
+# not list. Its grade in `plan` is "recipe" until one real run (real keys, the whole journey) has been
+# done and recorded — then "ready".
+PARTS = {
+    "supabase": {
+        "choices": {"supabase-postgres", "supabase-auth"},
+        "template": TEMPLATES / "parts" / "supabase",
+        "install": "{npm} install --save-exact --no-audit --no-fund @supabase/supabase-js@2.119.0 @supabase/ssr@0.12.7 server-only@0.0.1",
+        "env": [("NEXT_PUBLIC_SUPABASE_URL", "Supabase → Project Settings → API → Project URL"),
+                ("NEXT_PUBLIC_SUPABASE_ANON_KEY", "Supabase → Project Settings → API → anon public key (never the service role key)")],
+        "disallow": ["/login", "/account", "/auth/"],
+        "rules": """
+## Supabase (database and sign-in)
+
+- `src/server/supabase.ts` is the only place that talks to Supabase on the server; `src/lib/supabase-browser.ts`
+  in client components. Both use the public URL and the anon key. **The service-role key never goes in this app.**
+- Every table lives in `supabase/migrations/*.sql` with row-level security on and a policy per action. Run
+  new migrations in the Supabase SQL editor before relying on them.
+- Sign-in is a magic link: `/login` → email → `/auth/callback` → `/account`. Pages behind sign-in use
+  `privateMetadata()` and are disallowed in `robots.ts`.
+- Keys live in `.env.local` (never committed) and, for the live site, in the host's environment settings.
+""",
+    },
+}
+
+
+def parts_for(plan_env):
+    chosen = {e["choice"] for e in plan_env}
+    return [name for name, part in PARTS.items() if part["choices"] & chosen]
+
+
 class StepError(Exception):
     pass
 
@@ -158,6 +190,29 @@ def overlay(ctx):
     if missing:
         with gi.open("a", encoding="utf-8", newline="\n") as f:
             f.write(("" if text.endswith("\n") or not text else "\n") + "\n# jigkit\n" + "\n".join(missing) + "\n")
+    for name in ctx.get("parts", []):
+        part = PARTS[name]
+        for src in part["template"].rglob("*"):
+            if src.is_dir():
+                continue
+            dest = target / src.relative_to(part["template"])
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(src, dest)
+        example = target / ".env.example"
+        have = example.read_text(encoding="utf-8") if example.exists() else ""
+        lines = [f"# {where}\n{key}=" for key, where in part["env"] if f"{key}=" not in have]
+        if lines:
+            with example.open("a", encoding="utf-8", newline="\n") as f:
+                f.write(("" if have.endswith("\n") or not have else "\n") + "\n".join(lines) + "\n")
+        robots = target / "src" / "app" / "robots.ts"
+        if robots.exists() and part.get("disallow"):
+            r = robots.read_text(encoding="utf-8")
+            if "disallow: []" in r:
+                robots.write_text(r.replace("disallow: []", "disallow: " + json.dumps(part["disallow"])), encoding="utf-8")
+        claude = target / "CLAUDE.md"
+        if claude.exists() and part.get("rules") and "## Supabase" not in claude.read_text(encoding="utf-8"):
+            with claude.open("a", encoding="utf-8", newline="\n") as f:
+                f.write(part["rules"])
     product = ctx.get("product") or {}
     site = target / "src" / "lib" / "site.ts"
     if site.exists():
@@ -177,7 +232,8 @@ def overlay(ctx):
 
 
 def install(ctx):
-    for command in ctx["recipe"]["install"]:
+    commands = list(ctx["recipe"]["install"]) + [PARTS[n]["install"] for n in ctx.get("parts", [])]
+    for command in commands:
         command = command.format(npm=ctx.get("npm", "npm"))
         code, out = _sh(command, ctx["target"], timeout=1200)
         if code != 0:
@@ -233,15 +289,15 @@ RECIPES = {"nextjs": {"recipe": NEXTJS, "template": TEMPLATES / "nextjs",
                                 ("install", install), ("git", git_start), ("config", write_config), ("gate", gate)]}}
 
 
-def run(target, stack, product=None, steps=None, log=None):
+def run(target, stack, product=None, steps=None, log=None, parts=()):
     """Run the recipe. Returns {"ok", "failed", "steps": [{"name", "ok", "seconds", "detail"}], "notes"}."""
     if stack not in RECIPES:
         return {"ok": False, "failed": "stack", "steps": [], "notes": [],
                 "detail": f"no recipe for '{stack}' — plan marks it guided; ready today: {', '.join(sorted(RECIPES))}"}
     r = RECIPES[stack]
     ctx = {"target": Path(target).resolve(), "stack": stack, "recipe": r["recipe"], "template": r["template"],
-           "product": product, "notes": []}
-    report = {"ok": True, "failed": None, "steps": [], "notes": ctx["notes"]}
+           "product": product, "notes": [], "parts": list(parts)}
+    report = {"ok": True, "failed": None, "steps": [], "notes": ctx["notes"], "parts": ctx["parts"]}
     for name, fn in (steps or r["steps"]):
         t0 = time.monotonic()
         if log:
@@ -263,7 +319,8 @@ def run(target, stack, product=None, steps=None, log=None):
 
 
 def report_lines(target, stack, report):
-    lines = [f"jigkit new — {stack} → {Path(target).name}  " + ("CREATED ✓" if report["ok"] else f"FAILED ✗ at {report['failed']}")]
+    lines = [f"jigkit new — {stack}" + (" + " + ", ".join(report.get("parts", [])) if report.get("parts") else "") + f" → {Path(target).name}  "
+             + ("CREATED ✓" if report["ok"] else f"FAILED ✗ at {report['failed']}")]
     if report.get("detail"):
         lines.append("  " + report["detail"])
     for s in report["steps"]:

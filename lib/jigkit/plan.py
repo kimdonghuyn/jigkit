@@ -5,8 +5,10 @@ code can read (QUESTIONS). `derive` turns those answers into an environment: the
 hosting, database, sign-in, payments, mail, analytics, error tracking, uptime, backups — each with a
 reason in plain words.
 
-Two grades, and the difference is said out loud:
+Three grades, and the difference is said out loud:
   ready   — a recipe exists and was generated and approved by `done` and `launch`; jigkit vouches for it
+  recipe  — a recipe exists and generates, builds and passes its tests with placeholder keys, but the
+            real round trip (real keys, the whole journey) has not been run and recorded yet
   guided  — the right choice as far as the table knows, but no recipe yet: the assistant may set it
             up, and the result is *unverified* until a recipe exists. Every guided choice is recorded
             so the next recipe is chosen from real requests, not guesses.
@@ -38,6 +40,8 @@ ANSWERS = {q[0]: q[2] for q in QUESTIONS}
 
 # What jigkit can generate and has verified end to end. Everything else is guided.
 READY_STACKS = {"nextjs"}
+# Parts with a recipe that generates and passes its checks, awaiting one recorded real run.
+RECIPE_CHOICES = {"supabase-postgres", "supabase-auth"}
 
 
 def parse_text(text):
@@ -93,7 +97,8 @@ def derive(answers):
     env = []
 
     def pick(part, choice, why, ready=False):
-        env.append({"part": part, "choice": choice, "why": why, "status": "ready" if ready else "guided"})
+        status = "ready" if ready else "recipe" if choice in RECIPE_CHOICES else "guided"
+        env.append({"part": part, "choice": choice, "why": why, "status": status})
 
     screens, public = a.get("screens"), a.get("audience") == "public"
     needs_db = a.get("data") == "yes" or a.get("accounts") == "yes" or a.get("money") not in (None, "none")
@@ -140,9 +145,11 @@ def derive(answers):
 
 def summary(env):
     ready = [e for e in env if e["status"] == "ready"]
+    recipe = [e for e in env if e["status"] == "recipe"]
     guided = [e for e in env if e["status"] == "guided"]
-    return {"parts": len(env), "ready": len(ready), "guided": len(guided),
-            "guided_parts": [e["part"] + ":" + e["choice"] for e in guided]}
+    return {"parts": len(env), "ready": len(ready), "recipe": len(recipe), "guided": len(guided),
+            "guided_parts": [e["part"] + ":" + e["choice"] for e in guided],
+            "recipe_parts": [e["part"] + ":" + e["choice"] for e in recipe]}
 
 
 def report(product, env, missing):
@@ -155,9 +162,12 @@ def report(product, env, missing):
         lines += ["  ✗ interview not finished:"] + [f"      {m}" for m in missing]
         return lines
     for e in env:
-        mark = "✓" if e["status"] == "ready" else "·"
+        mark = {"ready": "✓", "recipe": "◐"}.get(e["status"], "·")
         lines.append(f"  {mark} {e['part']:<10} {e['choice']:<22} {e['why']}")
     s = summary(env)
+    if s["recipe"]:
+        lines.append(f"  recipe: {s['recipe']} part(s) are generated with code, tests and a journey, but their real round trip "
+                     f"(real keys) has not been run and recorded yet — not vouched for until it has")
     if s["guided"]:
         lines.append(f"  guided: {s['guided']} of {s['parts']} part(s) have no verified recipe yet — the assistant can set them up, "
                      f"and the result stays UNVERIFIED until a recipe exists")

@@ -60,6 +60,7 @@ Run `$JK plan`. If it lists `✗ interview not finished`, ask the missing questi
 Show the plan's lines as printed, then explain in plain words what each part is for (one clause each). Then say the grade honestly:
 
 - **every part has a verified recipe** → offer to create the project (`/jigkit:new`, when available; until then: create it by hand from the recipe and run `/jigkit:setup`).
+- **recipe parts** (◐) → say that jigkit generates these with code, tests and a journey, but has not yet run them against the real service; after `/jigkit:new` the person connects the service (keys, one SQL file) and tries it once.
 - **guided parts** → say exactly which parts have no verified recipe. jigkit cannot vouch for them: you may set them up, and the work stays **unverified** until a recipe exists. Ask whether to go ahead on that basis or to start with the verified parts only. Never silently swap a guided choice for a ready one (for example, do not turn a phone app into a website to make the plan look verified).
 
 ## Rules

@@ -107,7 +107,8 @@ def report(f):
     if f["plan"]:
         p = f["plan"]
         state = f"{p['missing']} answer(s) missing" if p["missing"] else (
-            f"{p['ready']} ready, {p['guided']} guided" if p.get("guided") else f"{p['ready']} part(s), all verified")
+            ", ".join(x for x in (f"{p['ready']} ready", f"{p['recipe']} recipe" if p.get("recipe") else "", f"{p['guided']} guided" if p.get("guided") else "") if x)
+            if (p.get("guided") or p.get("recipe")) else f"{p['ready']} part(s), all verified")
         lines.append(f"  {'!' if p['missing'] else '✓'} plan       {p['name'] or 'untitled'} · {state}")
     if f.get("config_error"):
         lines.append(f"  ✗ setup      {f['config_error']}")

@@ -420,8 +420,8 @@ def cmd_new(args):
     target = Path(args.root).resolve()
     product = plan.load(target)
     stack = args.stack
+    env = plan.derive(product["answers"]) if product is not None and not plan.problems(product) else []
     if not stack and product is not None:
-        env = plan.derive(product["answers"]) if not plan.problems(product) else []
         app = next((e for e in env if e["part"] == "app"), None)
         if app is None:
             print(f"jigkit: finish the interview first — `jk plan` lists what is missing", file=sys.stderr)
@@ -430,7 +430,7 @@ def cmd_new(args):
     if not stack:
         print("jigkit: no product.md here — run /jigkit:plan first, or pass --stack nextjs", file=sys.stderr)
         return 3
-    report = new.run(target, stack, product, log=None if args.json else lambda m: print(m, flush=True))
+    report = new.run(target, stack, product, log=None if args.json else lambda m: print(m, flush=True), parts=new.parts_for(env))
     _out(args, {"stack": stack, "target": str(target), **report}, "\n".join(new.report_lines(target, stack, report)))
     return 0 if report["ok"] else 3
 

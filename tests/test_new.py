@@ -133,6 +133,38 @@ class Recipe(unittest.TestCase):
         self.assertEqual(sorted(new.RECIPES), ["nextjs"])
 
 
+class Parts(unittest.TestCase):
+    def test_the_supabase_part_is_laid_over_the_app(self):
+        d = tempdir(self)
+        ran = []
+
+        def recording_install(ctx):
+            ran.extend(c.format(npm="npm") for c in list(ctx["recipe"]["install"]) + [new.PARTS[n]["install"] for n in ctx["parts"]])
+
+        steps = STEPS[:3] + [("install", recording_install)]
+        write(d, {"product.md": "# x\n"})
+        report = new.run(d, "nextjs", PRODUCT, steps=steps, parts=["supabase"])
+        self.assertTrue(report["ok"], report)
+        self.assertEqual(report["parts"], ["supabase"])
+        for rel in ("src/server/supabase.ts", "src/lib/supabase-browser.ts", "src/app/login/page.tsx", "src/app/login/actions.ts",
+                    "src/app/auth/callback/route.ts", "src/app/account/page.tsx", "supabase/migrations/0001_profiles.sql",
+                    "journeys/sign-in.md", "e2e/sign-in.spec.ts"):
+            self.assertTrue((d / rel).exists(), rel)
+        env = (d / ".env.example").read_text(encoding="utf-8")
+        self.assertIn("NEXT_PUBLIC_SUPABASE_URL=", env)
+        self.assertIn("never the service role key", env)
+        self.assertIn('disallow: ["/login", "/account", "/auth/"]', (d / "src/app/robots.ts").read_text(encoding="utf-8"))
+        self.assertIn("## Supabase", (d / "CLAUDE.md").read_text(encoding="utf-8"))
+        self.assertTrue(any("@supabase/ssr" in c for c in ran), ran)
+        self.assertIn("CREATED", "\n".join(new.report_lines(d, "nextjs", report)))
+        self.assertIn("nextjs + supabase", "\n".join(new.report_lines(d, "nextjs", report)))
+
+    def test_parts_come_from_what_the_plan_chose(self):
+        self.assertEqual(new.parts_for([{"part": "database", "choice": "supabase-postgres"}]), ["supabase"])
+        self.assertEqual(new.parts_for([{"part": "payments", "choice": "toss-payments"}]), [])
+        self.assertEqual(sorted(new.PARTS), ["supabase"])
+
+
 class NewCommand(unittest.TestCase):
     def test_needs_a_plan_or_a_stack(self):
         d = tempdir(self)
