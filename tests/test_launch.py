@@ -103,6 +103,35 @@ class Launch(unittest.TestCase):
         self.assertRegex(out, r"✗ title")
         self.assertRegex(out, r"✗ description")
 
+    def test_sitemap_is_read_without_an_xml_parser(self):
+        """On a Python whose expat is broken (Homebrew 3.15 on macOS) `launch` died with a traceback at the
+        sitemap. Here expat is made unimportable and the sitemap must still be read."""
+        import subprocess
+        import sys
+        from _util import LIB
+        xml = ('<?xml version="1.0"?><!-- <loc>https://no.example.com/</loc> -->'
+               '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">'
+               '<url><loc> https://shop.example.com/ </loc></url>'
+               '<url><loc>https://shop.example.com/find?q=mug&amp;page=2</loc>'
+               '<image:image><image:loc><![CDATA[https://shop.example.com/a&b.png]]></image:loc></image:image></url>'
+               '<url><loc></loc></url></urlset>')
+        script = ("import sys; sys.modules['pyexpat'] = None; sys.modules['xml.parsers.expat'] = None\n"
+                  f"sys.path.insert(0, {str(LIB)!r})\n"
+                  "from jigkit import launch, screen\n"
+                  f"print('\\n'.join(launch.sitemap_locs({xml!r})))\n")
+        r = subprocess.run([sys.executable, "-c", script], capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(r.stdout.split(), ["https://shop.example.com/", "https://shop.example.com/find?q=mug&page=2",
+                                            "https://shop.example.com/a&b.png"])
+
+    def test_a_sitemap_that_is_not_a_sitemap_blocks(self):
+        routes = good_site()
+        routes["/sitemap.xml"] = (200, "text/html", "<!doctype html><html><body><h1>Shop</h1></body></html>")
+        code, out = jk(repo(self), "launch", "--url", Server(self, routes).url, "--no-history")
+        self.assertEqual(code, 1, out)
+        self.assertRegex(out, r"✗ sitemap")
+        self.assertIn("not a sitemap", out)
+
     def test_long_lists_are_shortened_in_text_but_complete_in_json(self):
         routes = good_site()
         for i in range(6):

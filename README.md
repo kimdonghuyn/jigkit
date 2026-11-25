@@ -40,7 +40,7 @@ If a rule can be code, it is code. A model's answer is checked by code before it
 | `/jigkit:screen` | What a person sees, measured in a real browser at 1440, 768 and 390px: headlines over three lines, sideways scrolling, unreadable contrast, text under 13px, buttons too small for a thumb, broken images, uneven margins, blank stretches, text hidden under reduced motion, emoji icons, gradients, resting shadows. A screenshot per page and width. Taste is not measured |
 | `/jigkit:deploy` | Going online with a person pressing the button. Before: refuses unapproved, unpushed or secret-carrying work and lists the settings the host will ask for (from `.env.example`). Then the host's steps in plain words (Vercel for a website), one at a time. After: checks the live address like `launch` and records it |
 | `/jigkit:fix` | Paste a request from anywhere → clarity check → fix spec → fix → `done` gate → reply draft |
-| `/jigkit:doctor` | Checks Python (3.9+, and that it can actually read XML), git, Node.js, gh and whether your installed jigkit is the latest — and says how to get what is missing on your operating system |
+| `/jigkit:doctor` | Checks Python (3.9+), git, Node.js, gh and whether your installed jigkit is the latest — and says how to get what is missing on your operating system |
 
 ### From the idea, not from a framework
 

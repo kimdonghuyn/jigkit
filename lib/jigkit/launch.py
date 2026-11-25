@@ -18,7 +18,7 @@ import tempfile
 import time
 import urllib.error
 import urllib.request
-import xml.etree.ElementTree as ET
+import html
 from contextlib import contextmanager
 from html.parser import HTMLParser
 from pathlib import Path
@@ -160,6 +160,28 @@ class _Page(HTMLParser):
         self.text.append(data)
 
 
+SITEMAP_ROOT = re.compile(r"<(?:[\w.-]+:)?(?:urlset|sitemapindex)\b")
+SITEMAP_LOC = re.compile(r"<((?:[\w.-]+:)?loc)\b[^>]*>(.*?)</\1\s*>", re.S)
+CDATA = re.compile(r"<!\[CDATA\[(.*?)\]\]>", re.S)
+XML_COMMENT = re.compile(r"<!--.*?-->", re.S)
+
+
+def sitemap_locs(text):
+    """Every address a sitemap lists. Read as text, not with an XML parser: some Python builds ship a
+    broken expat (seen: Homebrew Python 3.15 on macOS) and a sitemap needs nothing a parser adds.
+    Raises ValueError when the text is not a sitemap at all."""
+    text = XML_COMMENT.sub("", text)
+    if not SITEMAP_ROOT.search(text):
+        raise ValueError("not a sitemap: no <urlset> or <sitemapindex> element")
+    locs = []
+    for _, body in SITEMAP_LOC.findall(text):
+        cdata = CDATA.search(body)
+        loc = (cdata.group(1) if cdata else html.unescape(body)).strip()
+        if loc:
+            locs.append(loc)
+    return locs
+
+
 def fetch(url, timeout=20):
     """(status, headers with lower-case names, body text, content type). Status 0 means no answer."""
     req = urllib.request.Request(url, headers={"User-Agent": "jigkit-launch-check"})
@@ -267,9 +289,9 @@ def audit(base):
         add("sitemap", "block", "/sitemap.xml", f"status {s_status or 'no answer'}")
     else:
         try:
-            locs = [e.text.strip() for e in ET.fromstring(xml).iter() if e.tag.endswith("loc") and e.text]
-        except ET.ParseError as e:
-            add("sitemap", "block", "/sitemap.xml", f"not valid XML: {e}")
+            locs = sitemap_locs(xml)
+        except ValueError as e:
+            add("sitemap", "block", "/sitemap.xml", str(e))
         if not locs and s_status == 200:
             add("sitemap", "block", "/sitemap.xml", "lists no page")
         for loc in locs:

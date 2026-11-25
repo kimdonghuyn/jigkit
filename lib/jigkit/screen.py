@@ -182,16 +182,15 @@ def pages_of(base):
     site = launch._Site(base)
     urls = [base + "/"]
     if status == 200:
-        import xml.etree.ElementTree as ET
         try:
-            for e in ET.fromstring(xml).iter():
-                if e.tag.endswith("loc") and e.text:
-                    site.learn(e.text.strip())
-                    u = site.local(e.text.strip())
-                    if u.startswith(base) and u not in urls:
-                        urls.append(u)
-        except ET.ParseError:
-            pass
+            locs = launch.sitemap_locs(xml)
+        except ValueError:
+            locs = []
+        for loc in locs:
+            site.learn(loc)
+            u = site.local(loc)
+            if u.startswith(base) and u not in urls:
+                urls.append(u)
     return urls[:launch.MAX_PAGES]
 
 
