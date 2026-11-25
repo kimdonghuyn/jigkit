@@ -7,7 +7,7 @@
 
 <p align="center"><b>English</b> · <a href="README.ko.md">한국어</a></p>
 
-> **Status: pre-alpha, work in progress.** Commands below are the plan for v0.1 and are not usable yet.
+> **Status: v0.1, early.** Every command below runs and is tested on macOS, Linux and Windows. Verified end to end: a Next.js website. The Supabase, Toss Payments and Resend parts are generated and checked, but have not yet been run against the real services.
 
 A **jig** is the workshop fixture that holds a workpiece so every cut comes out the same, no matter who makes it. **jigkit** is a Claude Code plugin that does that for work built with AI:
 
@@ -26,7 +26,7 @@ A **jig** is the workshop fixture that holds a workpiece so every cut comes out 
 
 If a rule can be code, it is code. A model's answer is checked by code before it is used. Anything hard to undo waits for you.
 
-## Planned for v0.1
+## Commands
 
 | Command | What it does |
 |---|---|
@@ -40,7 +40,7 @@ If a rule can be code, it is code. A model's answer is checked by code before it
 | `/jigkit:screen` | What a person sees, measured in a real browser at 1440, 768 and 390px: headlines over three lines, sideways scrolling, unreadable contrast, text under 13px, buttons too small for a thumb, broken images, uneven margins, blank stretches, text hidden under reduced motion, emoji icons, gradients, resting shadows. A screenshot per page and width. Taste is not measured |
 | `/jigkit:deploy` | Going online with a person pressing the button. Before: refuses unapproved, unpushed or secret-carrying work and lists the settings the host will ask for (from `.env.example`). Then the host's steps in plain words (Vercel for a website), one at a time. After: checks the live address like `launch` and records it |
 | `/jigkit:fix` | Paste a request from anywhere → clarity check → fix spec → fix → `done` gate → reply draft |
-| `/jigkit:doctor` | Checks python3, git, gh and whether your installed jigkit is the latest |
+| `/jigkit:doctor` | Checks Python (3.9+, and that it can actually read XML), git, Node.js, gh and whether your installed jigkit is the latest — and says how to get what is missing on your operating system |
 
 ### From the idea, not from a framework
 
@@ -60,7 +60,7 @@ A journey (`journeys/<id>.md`) is the path a person walks through your product �
 
 `done` then checks, as code: every step's screen exists, every step records a funnel event `<journey>.<step>` (so drop-off can be counted), and a browser test walks the whole journey and sees those events in order. A full example is in [docs/examples/nextjs-shop](docs/examples/nextjs-shop/).
 
-See [docs/ROADMAP.md](docs/ROADMAP.md) for what comes after (multi-project status, automatic intake of customer messages, team mode).
+See [docs/ROADMAP.md](docs/ROADMAP.md) for what comes after (real-service runs for the parts, operations checks after launch, multi-project status, automatic intake of customer messages, team mode).
 
 ## Install
 

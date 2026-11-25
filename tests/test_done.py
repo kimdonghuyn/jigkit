@@ -210,6 +210,22 @@ class SetupAndHistory(unittest.TestCase):
             for platform in ("darwin", "win32", "linux"):
                 self.assertTrue(doctor.install_hint(tool, platform))
 
+    def test_doctor_fails_a_python_whose_xml_parser_is_broken(self):
+        """A Python built against a mismatched libexpat imports fine and then cannot parse XML:
+        `launch` and `screen` died with a traceback on the sitemap, and doctor had said python was ok."""
+        from unittest import mock
+        from jigkit import doctor
+        broken = ImportError("No module named expat; use SimpleXMLTreeBuilder instead")
+        with mock.patch("xml.etree.ElementTree.fromstring", side_effect=broken):
+            items = doctor.run(repo(self))
+        python = [i for i in items if i["name"] == "python"]
+        self.assertEqual(len(python), 1)
+        self.assertEqual(python[0]["status"], "fail")
+        self.assertIn("XML", python[0]["detail"])
+        self.assertIn("launch", python[0]["fix"])
+        self.assertIn("/usr/bin/python3", doctor.broken_xml_fix("darwin"))
+        self.assertNotIn("/usr/bin", doctor.broken_xml_fix("win32"))
+
 
 if __name__ == "__main__":
     unittest.main()

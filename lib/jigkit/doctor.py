@@ -36,6 +36,24 @@ def install_hint(tool, platform=None):
     return INSTALL[tool][key]
 
 
+def xml_error():
+    """Why this Python cannot parse XML, or None. A Python linked against a mismatched libexpat imports
+    without complaint and fails only when a parser is made — which is when `launch` reads a sitemap."""
+    try:
+        import xml.etree.ElementTree as ET
+        ET.fromstring("<a/>")
+    except Exception as e:  # ImportError from the C module, or whatever a broken build raises
+        return str(e).splitlines()[0] if str(e) else type(e).__name__
+    return None
+
+
+def broken_xml_fix(platform=None):
+    platform = platform or sys.platform
+    other = " — on macOS the system one works: /usr/bin/python3" if platform == "darwin" else ""
+    return ("launch, screen and deploy read sitemap.xml and will crash on this Python. "
+            f"Run jigkit with another Python 3.9+{other}")
+
+
 def _run(*cmd, timeout=15):
     try:
         p = subprocess.run(list(cmd), capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout)
@@ -74,8 +92,13 @@ def run(cwd="."):
         items.append({"name": name, "status": status, "detail": detail, "fix": fix})
 
     v = sys.version_info
-    add("python", "ok" if v >= (3, 9) else "fail", f"{v.major}.{v.minor}.{v.micro}",
-        "" if v >= (3, 9) else f"Python 3.9 or newer is needed — {install_hint('python')}")
+    broken = xml_error() if v >= (3, 9) else None
+    if broken:
+        add("python", "fail", f"{v.major}.{v.minor}.{v.micro} at {sys.executable} — its XML parser is broken ({broken})",
+            broken_xml_fix())
+    else:
+        add("python", "ok" if v >= (3, 9) else "fail", f"{v.major}.{v.minor}.{v.micro}",
+            "" if v >= (3, 9) else f"Python 3.9 or newer is needed — {install_hint('python')}")
     code, out = _run("git", "--version") if shutil.which("git") else (None, "not found")
     add("git", "ok" if code == 0 else "fail", out.replace("git version ", ""), "" if code == 0 else install_hint("git"))
     node = shutil.which("node")

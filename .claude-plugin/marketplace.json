@@ -9,7 +9,7 @@
       "name": "jigkit",
       "source": "./",
       "description": "Evidence-gated \"done\" and post-launch operations for projects built with AI",
-      "version": "0.0.1"
+      "version": "0.1.0"
     }
   ]
 }

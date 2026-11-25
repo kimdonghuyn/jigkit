@@ -9,7 +9,7 @@ git clone https://github.com/kimdonghuyn/jigkit.git
 cd jigkit
 git config user.name kimdonghuyn          # 이 저장소만: 회사 전역 설정과 다르다
 git config user.email say3356@naver.com
-python3 -m unittest discover -s tests     # 112개 통과해야 정상 (Homebrew Python 3.15 는 expat 이 깨져 launch 테스트가 실패하니 /usr/bin/python3 로)
+python3 -m unittest discover -s tests     # 171개 통과해야 정상 (Homebrew Python 3.15 는 expat 이 깨져 launch 테스트가 실패하니 /usr/bin/python3 로 — doctor 가 이 경우를 ✗ 로 알려 준다)
 ```
 
 ## 정해진 것
