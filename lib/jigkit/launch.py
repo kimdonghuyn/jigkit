@@ -238,6 +238,22 @@ def _is_local(url):
     return urlparse(url or "").hostname in LOCAL_HOSTS if url and "://" in url else False
 
 
+# Before the site is online its public address does not exist yet: links can only point to this computer.
+# Blocking on that made `launch` and `deploy` wait for each other. On a local build the finding is kept and
+# shown, and waits; `deploy --url` reads the live address with `audit` as it is, where it blocks.
+LATER = ("The site has no public address yet, so its links still point to this computer. That is expected "
+         "before it goes online.",
+         "Nothing now. After it is online, /jigkit:deploy reads the live address and rejects it if links still point here.")
+
+
+def defer_address(findings):
+    """Turn `site-url` blocks into `later`. Returns the ids that now wait (for the record)."""
+    waiting = [f for f in findings if f["id"] == "site-url" and f["severity"] == "block"]
+    for f in waiting:
+        f["severity"] = "later"
+    return sorted({f["id"] for f in waiting})
+
+
 def audit(base):
     """Check the site served at `base`. Returns {"pages": [...], "findings": [...], "reached": bool}.
 

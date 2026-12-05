@@ -236,8 +236,9 @@ class Launch(unittest.TestCase):
         self.assertEqual(code, 3, out)
         self.assertIn("--url", out)
 
-    def test_custom_start_command_and_history(self):
-        server = Server(self, good_site())
+    def local_project(self, routes):
+        """A project whose `launch` start command serves `routes` from this computer, as a local build does."""
+        server = Server(self, routes)
         d = repo(self)
         port_file = d / "serve.py"
         port_file.write_text(
@@ -259,10 +260,45 @@ class Launch(unittest.TestCase):
         cfg = json.loads((d / ".jigkit/config.json").read_text(encoding="utf-8"))
         cfg["launch"] = {"start": "{python} serve.py {port}"}
         (d / ".jigkit/config.json").write_text(json.dumps(cfg), encoding="utf-8")
+        return d, server
+
+    def test_custom_start_command_and_history(self):
+        d, _ = self.local_project(good_site())
         code, out = jk(d, "launch")
         self.assertEqual(code, 0, out)
         code, out = jk(d, "--json", "history", "--last", "1")
         self.assertEqual(json.loads(out)[0]["kind"], "launch")
+
+    def test_before_going_online_a_missing_address_waits_instead_of_blocking(self):
+        """`launch` rejected a site for having no public address, and `deploy` refused to go online without an
+        approved `launch`: someone without a domain of their own could not get out. The address exists only
+        once the site is online, so before that it waits; on the live address it still blocks."""
+        routes = good_site()
+        local = "http://localhost:3000"
+        routes["/robots.txt"] = (200, "text/plain", f"User-agent: *\nAllow: /\nSitemap: {local}/sitemap.xml\n")
+        routes["/sitemap.xml"] = (200, "application/xml", f"<urlset><url><loc>{local}/</loc></url><url><loc>{local}/about</loc></url></urlset>")
+        d, server = self.local_project(routes)
+        code, out = jk(d, "launch")
+        self.assertEqual(code, 0, out)
+        self.assertIn("APPROVED", out)
+        self.assertRegex(out, r"→ site-url")  # shown, not hidden
+        self.assertNotRegex(out, r"✗ site-url")
+        self.assertIn("after it is online", out)
+        code, out = jk(d, "--json", "history", "--last", "1")
+        self.assertEqual(json.loads(out)[0]["deferred"], ["site-url"])
+        code, out = jk(d, "launch", "--url", server.url, "--no-history")  # the same site, read as a live address
+        self.assertEqual(code, 1, out)
+        self.assertRegex(out, r"✗ site-url")
+
+    def test_waiting_for_the_address_does_not_excuse_anything_else(self):
+        routes = good_site()
+        routes["/sitemap.xml"] = (200, "application/xml", "<urlset><url><loc>http://localhost:3000/</loc></url></urlset>")
+        del routes["/icon.png"]
+        d, _ = self.local_project(routes)
+        code, out = jk(d, "launch", "--no-history")
+        self.assertEqual(code, 1, out)
+        self.assertRegex(out, r"✗ favicon")
+        self.assertRegex(out, r"→ site-url")
 
 
 if __name__ == "__main__":

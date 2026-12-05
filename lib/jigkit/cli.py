@@ -285,6 +285,7 @@ def cmd_launch(args):
             target, setup_tail = base or "(local build)", tail
             report = launch.audit(base) if base else None
     findings = report["findings"] if report else []
+    deferred = launch.defer_address(findings) if not args.url else []
     blocks = [f for f in findings if f["severity"] == "block"]
     if report is None:
         result, reasons = verdict.REJECTED, [setup_tail.splitlines()[0]]
@@ -295,7 +296,10 @@ def cmd_launch(args):
     else:
         result, reasons = verdict.APPROVED, [f"{len(report['pages'])} page(s) and the site-wide requirements checked",
                                              launch.NOT_CHECKED]
+        if deferred:
+            reasons.insert(1, "the public address is checked after it is online (/jigkit:deploy), not here")
     record = {"kind": "launch", "verdict": result, "reasons": reasons, "target": target, "head": gitutil.head(root),
+              "deferred": deferred,
               "pages": report["pages"] if report else [], "findings": findings,
               "total_seconds": round(time.monotonic() - started, 3)}
     if not args.no_history:
@@ -305,11 +309,11 @@ def cmd_launch(args):
     by_id = {}
     for f in findings:
         by_id.setdefault((f["severity"], f["id"]), []).append(f)
-    for (severity, fid), group in sorted(by_id.items(), key=lambda x: (x[0][0] != "block", x[0][1])):
+    for (severity, fid), group in sorted(by_id.items(), key=lambda x: (("block", "later", "warn").index(x[0][0]), x[0][1])):
         spots = list(dict.fromkeys(f["where"] + (f" ({f['detail']})" if f["detail"] else "") for f in group))
         where = ", ".join(spots[:3]) + (f" and {len(spots) - 3} more" if len(spots) > 3 else "")  # --json has all
-        why, fix = launch.EXPLAIN.get(fid, ("", ""))
-        lines += [f"  {'✗' if severity == 'block' else '~'} {fid:<22} {where}", f"      why: {why}", f"      fix: {fix}"]
+        why, fix = launch.LATER if severity == "later" else launch.EXPLAIN.get(fid, ("", ""))
+        lines += [f"  {dict(block='✗', later='→', warn='~')[severity]} {fid:<22} {where}", f"      why: {why}", f"      fix: {fix}"]
     lines += [f"  why: {r}" for r in reasons]
     if setup_tail:
         lines += ["  " + l for l in setup_tail.splitlines()]

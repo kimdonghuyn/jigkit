@@ -7,6 +7,7 @@
 - **Looking comes before accounts.** `jk new` ends with `see it: npm run dev → http://localhost:3000` and the skill starts the site and has the person open it before anything else. Parts (Supabase, Toss, Resend) are listed under `connect later:`; the skill no longer walks a newcomer through three sign-ups before they have seen their site — a part is connected when they want to try that feature, or when `deploy` lists its settings.
 - Skills no longer carry commands in a shell variable. `JK="python3 …/jk.py"` then `$JK plan` (in `plan` and `design`) fails in zsh, the default shell on macOS, which does not split the variable into words. A repository test keeps it out.
 - Removed instructions that said the interview and project creation were "not built yet" and to create the project by hand (`start`, `plan`, `status`), left over from before both existed. A repository test keeps them out.
+- **`launch` and `deploy` no longer wait for each other.** A local `launch` rejected a site because its links pointed to this computer, and `deploy` refused to go online without an approved `launch` — but the public address exists only once the site is online, so someone without a domain of their own could not get out. On a local build the `site-url` finding is now shown as `→` (waiting), recorded as `deferred`, and does not block; the approval says the address is checked after going online. On a live address (`launch --url`, `deploy --url`) it blocks exactly as before, and nothing else is excused by it.
 
 ## 0.1.1 — 2026-12-05
 

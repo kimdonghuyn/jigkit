@@ -22,7 +22,7 @@ It builds the site, starts it on a free port, reads it like a search engine woul
    - Titles, descriptions, share previews: one title and description per public page. In a jigkit Next.js project use `pageMetadata()` from `src/lib/site.ts`; site name, description and address live in `site`.
    - Sitemap and robots: `src/app/sitemap.ts` lists every public page; pages that belong to one visitor (checkout, account, orders) use `privateMetadata()` and go in `disallow` in `src/app/robots.ts`.
    - Security headers: `headers()` in `next.config.ts`.
-   - `site-url`: the public address is not set. Ask whether they have a domain. If yes, set `SITE_URL` where the site is hosted and run again with `SITE_URL=<address>` in front of the command. If not yet, explain it is decided when deploying; on Vercel the production domain is used automatically.
+   - `→ site-url` (a line starting with `→`, not `✗`): the site has no public address yet because it is not online. This does not block and there is nothing to fix now — say in one sentence that the address is created when the site goes online and is checked then. Do not ask the person for a domain. Only on a live address (`--url`) is `✗ site-url` a real problem: the address was not set where the site is hosted.
    - Privacy policy and terms: **never invent facts.** Ask the person, one question at a time, for each `{{…}}` (legal name, what personal data is collected and why, how long it is kept, which services receive it, contact, cookies). Write their answers into the page. You may suggest plain wording, but names, data items, periods and contacts come from them. Say that this is a structure, not legal advice.
 3. Run `launch` again until APPROVED, then run `/jigkit:done` so tests still pass.
 
