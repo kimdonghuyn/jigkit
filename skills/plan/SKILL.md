@@ -7,15 +7,15 @@ description: The start interview — from what a person wants to make to the env
 
 The person may not be a developer. You ask, they answer, code decides. Never ask which framework, database or host they want — that is what the table in `${CLAUDE_PLUGIN_ROOT}/lib/jigkit/plan.py` is for.
 
-Commands run from the project folder (`python` if `python3` is not found):
+Run commands from the project folder. Below, `jk <args>` is short for this full command (`python` if `python3` is not found). Always run the full command; do not put it in a shell variable (zsh, the default shell on macOS, will not split it):
 
 ```
-JK="python3 ${CLAUDE_PLUGIN_ROOT}/lib/jk.py"
+python3 "${CLAUDE_PLUGIN_ROOT}/lib/jk.py" <args>
 ```
 
 ## 1. Ask
 
-If `product.md` exists, run `$JK plan` and go to step 3 — unless the person wants to change an answer.
+If `product.md` exists, run `jk plan` and go to step 3 — unless the person wants to change an answer.
 
 Otherwise ask, **one question at a time, in the person's language, in their words**:
 
@@ -53,13 +53,13 @@ What: <their words>
 - <their words>
 ```
 
-Run `$JK plan`. If it lists `✗ interview not finished`, ask the missing question and write again.
+Run `jk plan`. If it lists `✗ interview not finished`, ask the missing question and write again.
 
 ## 3. Show the environment
 
 Show the plan's lines as printed, then explain in plain words what each part is for (one clause each). Then say the grade honestly:
 
-- **every part has a verified recipe** → offer to create the project (`/jigkit:new`, when available; until then: create it by hand from the recipe and run `/jigkit:setup`).
+- **every part has a verified recipe** → offer to create the project now (`/jigkit:new`).
 - **recipe parts** (◐) → say that jigkit generates these with code, tests and a journey, but has not yet run them against the real service; after `/jigkit:new` the person connects the service (keys, one SQL file) and tries it once.
 - **guided parts** → say exactly which parts have no verified recipe. jigkit cannot vouch for them: you may set them up, and the work stays **unverified** until a recipe exists. Ask whether to go ahead on that basis or to start with the verified parts only. Never silently swap a guided choice for a ready one (for example, do not turn a phone app into a website to make the plan look verified).
 

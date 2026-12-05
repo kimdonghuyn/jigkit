@@ -12,8 +12,6 @@ from pathlib import Path
 
 from . import config, detect, gitutil, history, journey, plan, refs, verdict
 
-NOT_BUILT = "not built yet"
-
 
 def _ago(ts):
     try:
@@ -78,13 +76,10 @@ def next_step(f):
             return "new", "create the project from the plan — generator, tests, journeys, first commit, first approval", "/jigkit:new"
         return "new", ("the plan's app has no verified recipe yet (guided) — the assistant can set it up by hand, "
                        "unverified, then run /jigkit:setup"), None
-    if not f["config"] and f["plan"] and not f["head"]:
-        return "new", ("create the project from the plan (project creation is " + NOT_BUILT +
-                       " — until then the assistant creates it from the recipe, then runs /jigkit:setup)"), None
     if not f["config"]:
         return "setup", "tell jigkit how this project is tested and built", "/jigkit:setup"
     if f["web"] and not f["journeys"]:
-        return "design", "describe the first journey a visitor walks (the start interview is " + NOT_BUILT + ")", "/jigkit:design"
+        return "design", "describe the first path a visitor walks through the site", "/jigkit:design"
     if f["web"] and f["references"] and (f["references"]["problems"] or f["references"]["missing"]):
         return "design", "pick a real reference screen for every journey step", "/jigkit:design"
     if f["changes"] and not done_is_current(f):

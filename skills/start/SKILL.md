@@ -21,9 +21,6 @@ The output has three parts, and the person sees them in this order:
 
 The person may not be a developer.
 
-When the next step says something is **not built yet** (the start interview, project creation, deployment guidance), say so plainly and do the nearest thing that exists:
-
-- No project yet: ask what they want to make and for whom, then create a Next.js project with `npx create-next-app@latest` and the files from `${CLAUDE_PLUGIN_ROOT}/lib/jigkit/stacks/templates/nextjs/` on top, run `/jigkit:setup`, and come back here.
-- Deployment: explain that the site is checked but not online, and that putting it online is a separate step the person approves (Vercel: connect the GitHub repository; the production domain becomes the site address).
+When `next:` names no command, there is no verified step for what the plan asks (for example a phone app). Say that plainly and ask how the person wants to go on; do not create something else in its place.
 
 Never skip a step to make the list look finished.

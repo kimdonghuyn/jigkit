@@ -4,6 +4,9 @@
 
 - **The map comes first.** `jk status` (`/jigkit:start`) now opens with the whole path — seven numbered stages from "decide what to make" to "keep it running", in words with no tool names — marking what is behind (✓), where the person stands (▶ … ← you are here) and what is ahead, then the one next step, then the old tool-worded lines under `details:`. `--json` carries it as `map`. A project without screens gets a three-stage path. Found by walking the Supabase run as a user: led one step at a time, the person did not know what they were in the middle of. `plan`, `new`, `design`, `launch` and `deploy` show the map again when they end.
 - `status` and `plan` work in a folder that is not a git repository yet. Both answered "not inside a git repository" in an empty folder — the one place a newcomer starts.
+- **Looking comes before accounts.** `jk new` ends with `see it: npm run dev → http://localhost:3000` and the skill starts the site and has the person open it before anything else. Parts (Supabase, Toss, Resend) are listed under `connect later:`; the skill no longer walks a newcomer through three sign-ups before they have seen their site — a part is connected when they want to try that feature, or when `deploy` lists its settings.
+- Skills no longer carry commands in a shell variable. `JK="python3 …/jk.py"` then `$JK plan` (in `plan` and `design`) fails in zsh, the default shell on macOS, which does not split the variable into words. A repository test keeps it out.
+- Removed instructions that said the interview and project creation were "not built yet" and to create the project by hand (`start`, `plan`, `status`), left over from before both existed. A repository test keeps them out.
 
 ## 0.1.1 — 2026-12-05
 

@@ -85,6 +85,7 @@ class Recipe(unittest.TestCase):
         lines = "\n".join(new.report_lines(d, "nextjs", report))
         self.assertIn("FAILED ✗ at install", lines)
         self.assertIn("ERESOLVE", lines)
+        self.assertNotIn("see it:", lines)  # nothing to open when it was not created
         self.assertFalse((d / ".git").exists())  # nothing after the failure ran
 
     def test_the_gate_decides_not_the_recipe(self):
@@ -158,7 +159,12 @@ class Parts(unittest.TestCase):
         self.assertIn("## Supabase", (d / "CLAUDE.md").read_text(encoding="utf-8"))
         self.assertTrue(any("@supabase/ssr" in c for c in ran), ran)
         self.assertIn("CREATED", "\n".join(new.report_lines(d, "nextjs", report)))
-        self.assertIn("nextjs + supabase", "\n".join(new.report_lines(d, "nextjs", report)))
+        lines = "\n".join(new.report_lines(d, "nextjs", report))
+        self.assertIn("nextjs + supabase", lines)
+        # the first thing a newcomer wants is to look at it; accounts for the parts can wait
+        self.assertRegex(lines, r"see it: npm run dev\s+→\s+http://localhost:3000")
+        self.assertRegex(lines, r"connect later: supabase\b")
+        self.assertLess(lines.index("see it:"), lines.index("connect later:"))
 
     def test_parts_come_from_what_the_plan_chose(self):
         self.assertEqual(new.parts_for([{"part": "database", "choice": "supabase-postgres"}]), ["supabase"])

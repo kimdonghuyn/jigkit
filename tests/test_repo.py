@@ -61,6 +61,23 @@ class Readmes(unittest.TestCase):
         self.assertEqual(market["name"], "jigkit", "the install command names the marketplace: jigkit@<marketplace>")
 
 
+class Skills(unittest.TestCase):
+    def test_commands_do_not_ride_in_a_shell_variable(self):
+        """`JK="python3 …/jk.py"` then `$JK plan` works in bash and fails in zsh, the default shell on macOS:
+        zsh does not split the variable into words and looks for one file named `python3 …/jk.py`."""
+        hits = [f"{p.relative_to(ROOT)}:{n}" for p in sorted((ROOT / "skills").glob("*/SKILL.md"))
+                for n, line in enumerate(p.read_text(encoding="utf-8").splitlines(), 1) if re.search(r"\$JK\b|\bJK=", line)]
+        self.assertEqual(hits, [])
+
+    def test_nothing_says_a_step_that_exists_is_missing(self):
+        """Skills once told the assistant that the interview and project creation were "not built yet" and to
+        create the project by hand instead — after both existed."""
+        stale = re.compile(r"not built yet|when available; until then", re.I)
+        files = sorted((ROOT / "skills").glob("*/SKILL.md")) + [ROOT / "lib" / "jigkit" / "status.py"]
+        hits = [str(p.relative_to(ROOT)) for p in files if stale.search(p.read_text(encoding="utf-8"))]
+        self.assertEqual(hits, [])
+
+
 class NoOrganisationData(unittest.TestCase):
     """The repository will be public. Company names, internal hosts and chat IDs must never be committed."""
 

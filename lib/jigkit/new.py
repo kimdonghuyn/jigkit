@@ -354,6 +354,10 @@ def run(target, stack, product=None, steps=None, log=None, parts=()):
     return report
 
 
+# How a person looks at what was just created: (command, address).
+SEE = {"nextjs": ("npm run dev", "http://localhost:3000")}
+
+
 def report_lines(target, stack, report):
     lines = [f"jigkit new — {stack}" + (" + " + ", ".join(report.get("parts", [])) if report.get("parts") else "") + f" → {Path(target).name}  "
              + ("CREATED ✓" if report["ok"] else f"FAILED ✗ at {report['failed']}")]
@@ -366,5 +370,10 @@ def report_lines(target, stack, report):
     lines += ["  " + l for l in report.get("gate_lines", []) if report["ok"]]
     lines += [f"  note: {n}" for n in report["notes"]]
     if report["ok"]:
+        command, address = SEE[stack]
+        lines.append(f"  see it: {command}  →  {address}   (the site's name and one sentence: the starting point, not your service yet)")
+        if report.get("parts"):
+            lines.append("  connect later: " + ", ".join(report["parts"]) + " — each needs a free account; the site runs without them, "
+                         "so connect one when you want to try that feature or before going online")
         lines.append("  next: /jigkit:start")
     return lines
