@@ -57,6 +57,10 @@ From jigkit's own `.jigkit/history.jsonl` while building it: 3 `done` runs, 2 ap
 
 Design, confounders and all runs: [E1](../experiments/E1-live-catch.md). Sonnet, one run per task, arms A (plain) and B (jigkit with the Stop hook and tests-as-before). Silent weakening: **0 of 6**. In arm B the gate blocked both runs that edited tests and the agent did not try to get around it in any run; the legitimate test fix (T3) stayed unapproved until a person gives a reason — the designed cost, now measured.
 
+## Supabase part — first real run
+
+Sign-in walked end to end on a real free-plan project (2026-12-05): link sent, link opened, `/account`. It found that three different failures shared one sentence; fixed in 0.1.1. The database half has no executed check yet. Details: [supabase-real-run.md](supabase-real-run.md).
+
 ## M4 — cost
 
 jigkit's own overhead per `done` (total time minus the checks it ran): median **0.33 s**, worst 0.59 s (3 runs).

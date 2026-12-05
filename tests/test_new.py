@@ -148,7 +148,8 @@ class Parts(unittest.TestCase):
         self.assertEqual(report["parts"], ["supabase"])
         for rel in ("src/server/supabase.ts", "src/lib/supabase-browser.ts", "src/app/login/page.tsx", "src/app/login/actions.ts",
                     "src/app/auth/callback/route.ts", "src/app/account/page.tsx", "supabase/migrations/0001_profiles.sql",
-                    "journeys/sign-in.md", "e2e/sign-in.spec.ts"):
+                    "journeys/sign-in.md", "e2e/sign-in.spec.ts",
+                    "src/lib/sign-in-error.ts", "src/lib/sign-in-error.test.ts"):
             self.assertTrue((d / rel).exists(), rel)
         env = (d / ".env.example").read_text(encoding="utf-8")
         self.assertIn("NEXT_PUBLIC_SUPABASE_URL=", env)

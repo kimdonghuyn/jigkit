@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1 — 2026-12-05
+
+- Supabase part, first run against a real project ([record](docs/results/supabase-real-run.md)): magic-link sign-in works end to end with the dashboard's default settings. The run found one sentence, "The link could not be sent", standing for three different things. `src/lib/sign-in-error.ts` now names the reason — `wait` (asked again within a minute), `expired` (an old or used link; the callback reads Supabase's `error_code`), `link` (the code could not be exchanged: not the newest link, or another browser), `send` — with a sentence each and unit tests, and the "check your email" screen says only the newest link works. The part stays **recipe**: the database half has no executed check yet.
+
 ## 0.1.0 — 2026-11-25
 
 - `launch`, `screen` and `deploy --url` read the sitemap without an XML parser (`launch.sitemap_locs`). A Python linked against a mismatched libexpat (seen: Homebrew Python 3.15 on macOS) imports without complaint and then cannot build a parser, so all three died with a traceback at the sitemap. jigkit now uses no XML parser anywhere. A 200 answer that is not a sitemap is rejected as "not a sitemap" (was "not valid XML"); a sitemap with a stray syntax error elsewhere is no longer rejected for it.

@@ -1,17 +1,12 @@
 import { Suspense } from "react";
 import { FunnelStep } from "@/components/FunnelStep";
+import { MESSAGES } from "@/lib/sign-in-error";
 import { privateMetadata } from "@/lib/site";
 import { sendLink } from "./actions";
 
 export const metadata = privateMetadata("Sign in");
 
 type Props = { searchParams: Promise<{ sent?: string; error?: string }> };
-
-const MESSAGES: Record<string, string> = {
-  email: "That does not look like an email address.",
-  setup: "Sign-in is not set up yet: the Supabase keys are missing from .env.local.",
-  send: "The link could not be sent. Try again in a minute.",
-};
 
 // The form is static; only the "sent" / error state depends on the request, so that part sits in <Suspense>
 // (Next.js 16 Cache Components: request data outside Suspense blocks the page).
@@ -32,7 +27,9 @@ async function LoginState({ searchParams }: Props) {
       <>
         <FunnelStep event="sign-in.sent" />
         <h1 className="text-2xl font-semibold tracking-tight">Check your email</h1>
-        <p className="mt-4 text-zinc-600">We sent a sign-in link. Open it on this device to continue.</p>
+        <p className="mt-4 text-zinc-600">
+          We sent a sign-in link. Open it in this browser to continue. If you ask again, only the newest link works.
+        </p>
       </>
     );
   }
@@ -63,7 +60,7 @@ function LoginForm({ error }: { error?: string }) {
       </form>
       {error ? (
         <p role="alert" className="mt-4 text-sm text-red-700">
-          {MESSAGES[error] ?? "Something went wrong."}
+          {(MESSAGES as Record<string, string>)[error] ?? "Something went wrong."}
         </p>
       ) : null}
     </>

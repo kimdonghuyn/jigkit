@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { supabaseConfigured, supabaseServer } from "@/server/supabase";
+import { sendError } from "@/lib/sign-in-error";
 import { site } from "@/lib/site";
 
 // Magic-link sign-in: the person types an email, Supabase mails a link, the link lands on /auth/callback.
@@ -14,6 +15,6 @@ export async function sendLink(formData: FormData) {
     email,
     options: { emailRedirectTo: `${site.url}/auth/callback` },
   });
-  if (error) redirect("/login?error=send");
+  if (error) redirect(`/login?error=${sendError(error)}`);
   redirect("/login?sent=1");
 }
