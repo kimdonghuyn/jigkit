@@ -68,3 +68,7 @@ Show the plan's lines as printed, then explain in plain words what each part is 
 - Answers are the person's. If you suggest one (for example "a shop usually needs sign-in"), say it is a suggestion and let them decide.
 - `product.md` is written in the person's language except the table values, which are the allowed English words.
 - Do not install or generate anything in this step.
+
+## Then show the map
+
+When this step ends — finished or not — run `python3 "${CLAUDE_PLUGIN_ROOT}/lib/jk.py" status` and show its map the way `/jigkit:start` does, so the person sees where they now stand on the whole path.

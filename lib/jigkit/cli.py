@@ -46,6 +46,11 @@ def _root(args):
     return root
 
 
+def _folder(args):
+    """The project folder even before it is a git repository: where a newcomer stands when they start."""
+    return gitutil.repo_root(args.root) or Path(args.root).resolve()
+
+
 def cmd_detect(args):
     root = _root(args)
     found = detect.detect(root)
@@ -404,7 +409,7 @@ def cmd_hook(args):
 
 
 def cmd_plan(args):
-    root = _root(args)
+    root = _folder(args)
     product = plan.load(root)
     if product is None:
         _out(args, {"product": None}, f"no {plan.FILE} — run the start interview (/jigkit:plan)")
@@ -538,9 +543,9 @@ def cmd_screen(args):
 
 
 def cmd_status(args):
-    f = status.facts(_root(args))
+    f = status.facts(_folder(args))
     step, what, command = status.next_step(f)
-    _out(args, {**f, "next": {"step": step, "what": what, "command": command}}, "\n".join(status.report(f)))
+    _out(args, {**f, "map": status.stage_map(f), "next": {"step": step, "what": what, "command": command}}, "\n".join(status.report(f)))
     return 0
 
 

@@ -31,3 +31,7 @@ Tell the person before starting: it takes **5–10 minutes**, downloads packages
 
 - `new` creates only stacks that `plan` marks **ready**. For a guided stack it exits 3 and says so; do not create something else instead (a website in place of a phone app) — tell the person the honest state and ask how they want to proceed.
 - Never edit the generated tests, journeys or `.jigkit/config.json` to get the gate to pass.
+
+## Then show the map
+
+When this step ends — finished or not — run `python3 "${CLAUDE_PLUGIN_ROOT}/lib/jk.py" status` and show its map the way `/jigkit:start` does, so the person sees where they now stand on the whole path.

@@ -3,6 +3,9 @@
 A person who is not a developer should not have to know six commands. `status` reads what is on disk
 and in the history — nothing runs — and names the next step with the command that does it. The
 order is the path a project walks: set up → journey → references → done → launch → live.
+
+Before the next step, the whole path (`stage_map`): every stage in order, which are behind, which one
+the person is standing on. Someone led one step at a time without the map does not know how far it is.
 """
 from datetime import datetime, timezone
 from pathlib import Path
@@ -101,9 +104,77 @@ def next_step(f):
     return "live", f"online at {dep['url']} — check it again after each deploy with /jigkit:deploy --url, and bring requests to /jigkit:fix", None
 
 
+# The path, in words for someone who has never built or launched anything: (id, title, what it is).
+# No tool names and no developer words here — a test holds that line.
+STAGES = [
+    ("idea", "Decide what to make", "who it is for and what it does; the tools are picked from your answers"),
+    ("build", "Create the starting point", "a site that opens on your computer, with automatic checks attached"),
+    ("paths", "Decide the paths a visitor walks", "the screens someone goes through, in order: look, pay, finished"),
+    ("look", "Choose how the screens look", "you pick real sites you like; nothing is designed without your choice"),
+    ("launch", "Check before going live", "what search engines and shared links will show, plus privacy and terms pages"),
+    ("online", "Put it online", "an address anyone can open; you press the button, it is checked before and after"),
+    ("run", "Keep it running", "requests and errors get fixed, checked and written down"),
+]
+NO_SCREENS = ("idea", "build", "run")  # a library or a tool: nothing to look at, nothing to put on an address
+
+
+def stage_map(f):
+    """Every stage of the path: [{"n", "id", "title", "about", "state": done|here|todo, "note"}].
+    Exactly one stage is `here`: the first one not finished. The last one, running, is never finished."""
+    plan_ok = bool(f["plan"]) and not f["plan"]["missing"]
+    built = bool(f["config"]) and not f.get("config_error")
+    refs_ok = bool(f["journeys"]) and not ((f["references"] or {}).get("problems") or (f["references"] or {}).get("missing"))
+    launch, dep = f["last_launch"], f["last_deploy"]
+    finished = {
+        "idea": (plan_ok or built) and not (f["plan"] and f["plan"]["missing"]),
+        "build": built,
+        "paths": bool(f["journeys"]),
+        "look": refs_ok,
+        "launch": bool(launch and launch["verdict"] == verdict.APPROVED),
+        "online": bool(dep and dep["verdict"] == verdict.APPROVED),
+        "run": False,
+    }
+    notes = {
+        "idea": (f["plan"] or {}).get("name") or "",
+        "build": f"{len(f['config']['checks'])} automatic check(s)" if built else "",
+        "paths": ", ".join(f["journeys"][:4]),
+        "look": "chosen for every screen",
+        "launch": f"passed {_ago(launch['ts'])}" if launch else "",
+        "online": (dep or {}).get("url") or "",
+    }
+    ids = NO_SCREENS if built and not f["web"] else [s[0] for s in STAGES]
+    out, here = [], False
+    for sid, title, about in STAGES:
+        if sid not in ids:
+            continue
+        state = "done" if finished[sid] else "todo" if here else "here"
+        here = here or state == "here"
+        out.append({"n": len(out) + 1, "id": sid, "title": title, "about": about, "state": state,
+                    "note": notes.get(sid, "") if state == "done" else ""})
+    return out
+
+
+def map_lines(f):
+    stages = stage_map(f)
+    here = next(s for s in stages if s["state"] == "here")
+    name = (f["plan"] or {}).get("name") or f["root"]
+    lines = [f"{name} — step {here['n']} of {len(stages)}"]
+    for s in stages:
+        mark = {"done": "✓", "here": "▶", "todo": " "}[s["state"]]
+        tail = s["note"] if s["state"] == "done" else ("← you are here · " if s["state"] == "here" else "") + s["about"]
+        lines.append(f"  {mark} {s['n']}. {s['title']:<33} {tail}".rstrip())
+    return lines
+
+
 def report(f):
+    step, what, command = next_step(f)
+    return map_lines(f) + ["", f"  next: {what}" + (f"  →  {command}" if command else ""), "", "details:"] + detail_lines(f)
+
+
+def detail_lines(f):
+    """The same state in the tools' own words, for whoever wants them."""
     cfg = f["config"]
-    lines = [f"jigkit — {f['root']}" + (f" @ {f['head']}" if f["head"] else "")]
+    lines = [f"  jigkit — {f['root']}" + (f" @ {f['head']}" if f["head"] else "")]
     if f["plan"]:
         p = f["plan"]
         state = f"{p['missing']} answer(s) missing" if p["missing"] else (
@@ -133,6 +204,4 @@ def report(f):
         ok = last["verdict"] == verdict.APPROVED
         extra = f" · {f['changes']} file(s) changed since" if kind == "done" and f["changes"] and not done_is_current(f) else ""
         lines.append(f"  {'✓' if ok else '!'} {kind:<10} last: {last['verdict'].upper()} {_ago(last['ts'])}{extra}")
-    step, what, command = next_step(f)
-    lines.append(f"  next: {what}" + (f"  →  {command}" if command else ""))
     return lines

@@ -37,3 +37,7 @@ python3 "${CLAUDE_PLUGIN_ROOT}/lib/jk.py" deploy --url https://the-address
 - Never run a host's CLI with the person's account, never store or echo their tokens, never deploy on their behalf.
 - Rollback is a person's decision; show where it is (Deployments → Instant Rollback), do not do it for them.
 - If `plan` marks the hosting as guided (not Vercel for a website), say that jigkit has no verified steps for that host yet and give the host's own documentation instead of inventing steps.
+
+## Then show the map
+
+When this step ends — finished or not — run `python3 "${CLAUDE_PLUGIN_ROOT}/lib/jk.py" status` and show its map the way `/jigkit:start` does, so the person sees where they now stand on the whole path.

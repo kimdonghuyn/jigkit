@@ -31,3 +31,7 @@ It builds the site, starts it on a free port, reads it like a search engine woul
 - **Do not make a check pass by hiding pages:** never remove a public page from the sitemap, add `noindex`, or disallow it in robots.txt to get rid of a finding. Only pages that belong to one visitor may be private — say which and why.
 - Do not weaken or delete tests while fixing.
 - Deploying is a separate step that the person approves. After a deploy, offer `launch --url <live address>`.
+
+## Then show the map
+
+When this step ends — finished or not — run `python3 "${CLAUDE_PLUGIN_ROOT}/lib/jk.py" status` and show its map the way `/jigkit:start` does, so the person sees where they now stand on the whole path.

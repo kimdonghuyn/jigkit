@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.0 — 2026-12-05
+
+- **The map comes first.** `jk status` (`/jigkit:start`) now opens with the whole path — seven numbered stages from "decide what to make" to "keep it running", in words with no tool names — marking what is behind (✓), where the person stands (▶ … ← you are here) and what is ahead, then the one next step, then the old tool-worded lines under `details:`. `--json` carries it as `map`. A project without screens gets a three-stage path. Found by walking the Supabase run as a user: led one step at a time, the person did not know what they were in the middle of. `plan`, `new`, `design`, `launch` and `deploy` show the map again when they end.
+- `status` and `plan` work in a folder that is not a git repository yet. Both answered "not inside a git repository" in an empty folder — the one place a newcomer starts.
+
 ## 0.1.1 — 2026-12-05
 
 - Supabase part, first run against a real project ([record](docs/results/supabase-real-run.md)): magic-link sign-in works end to end with the dashboard's default settings. The run found one sentence, "The link could not be sent", standing for three different things. `src/lib/sign-in-error.ts` now names the reason — `wait` (asked again within a minute), `expired` (an old or used link; the callback reads Supabase's `error_code`), `link` (the code could not be exchanged: not the newest link, or another browser), `send` — with a sentence each and unit tests, and the "check your email" screen says only the newest link works. The part stays **recipe**: the database half has no executed check yet.

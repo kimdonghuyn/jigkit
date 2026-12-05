@@ -54,3 +54,7 @@ Rules:
 ## 3. Next
 
 Drafting screens from the references is the next part of this step and is not available yet. When `$JK refs` passes, say so, summarise per step what will be taken from which product, and stop.
+
+## Then show the map
+
+When this step ends — finished or not — run `python3 "${CLAUDE_PLUGIN_ROOT}/lib/jk.py" status` and show its map the way `/jigkit:start` does, so the person sees where they now stand on the whole path.
