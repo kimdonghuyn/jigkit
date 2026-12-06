@@ -28,8 +28,11 @@ Exit code: 0 ready, 1 not ready (the output says what blocks it), 3 no guided ho
 python3 "${CLAUDE_PLUGIN_ROOT}/lib/jk.py" deploy --url https://the-address
 ```
 
-- **APPROVED** — say it is online and that the launch checks pass on the live address; repeat the `not checked:` line in plain words. Remind them: every push to `main` deploys again, so `/jigkit:done` before each push matters more now.
+- The project's browser tests (`e2e` checks) are run against the live address with `JIGKIT_URL` set, so the journeys are walked online, not only locally. Tests, reviews and the build can all pass and a change still fail at its first real call.
+- **APPROVED** — say it is online, that the launch checks pass on the live address and how many journey checks walked it (or that none is configured); repeat the `not checked:` line in plain words. Remind them: every push to `main` deploys again, so `/jigkit:done` before each push matters more now.
 - **REJECTED** — list each `✗` with its `why` and `fix` (the same ones `/jigkit:launch` uses). Common after a first deploy: `site-url` (the public address is not set — on Vercel it is automatic after the first deploy; run again), `header-hsts` (only on https), missing settings (a value not added in Vercel).
+- **REJECTED — `journey`:** a journey failed on the live site. Show the step from the last lines, fix the cause (a host setting missing, a page that differs online — never the test), push, and run again.
+- **REJECTED — `journey-repeat`:** the same journey failed twice in a row. **Stop.** Do not push a third attempt. Tell the person what failed both times in plain words; the next step is theirs.
 - **UNVERIFIED** — the address did not answer: check it is spelled right and that the deploy finished.
 
 ## Rules

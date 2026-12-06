@@ -38,9 +38,9 @@ If a rule can be code, it is code. A model's answer is checked by code before it
 | `/jigkit:design` | Journey first (steps, screens, when each piece of data is needed), then real reference screens you pick for every step — checked as code: every screen covered, at least two products, no copying one app |
 | `/jigkit:launch` | Builds and starts your site, then checks what people, search engines and link previews see: titles and descriptions, share image, sitemap, robots.txt, 404, icon, security headers, privacy policy and terms. Works on the live address too. Every approval says what it did **not** check (how pages look, speed, anything behind a login) |
 | `/jigkit:screen` | What a person sees, measured in a real browser at 1440, 768 and 390px: headlines over three lines, sideways scrolling, unreadable contrast, text under 13px, buttons too small for a thumb, broken images, uneven margins, blank stretches, text hidden under reduced motion, emoji icons, gradients, resting shadows. A screenshot per page and width. Taste is not measured |
-| `/jigkit:deploy` | Going online with a person pressing the button. Before: refuses unapproved, unpushed or secret-carrying work and lists the settings the host will ask for (from `.env.example`). Then the host's steps in plain words (Vercel for a website), one at a time. After: checks the live address like `launch` and records it |
+| `/jigkit:deploy` | Going online with a person pressing the button. Before: refuses unapproved, unpushed or secret-carrying work and lists the settings the host will ask for (from `.env.example`). Then the host's steps in plain words (Vercel for a website), one at a time. After: checks the live address like `launch`, walks the project's browser tests (`e2e`) against it, and records it. The same journey failing twice in a row stops and hands the next step to the person |
 | `/jigkit:fix` | Paste a request from anywhere → clarity check → fix spec → fix → `done` gate → reply draft |
-| `/jigkit:doctor` | Checks Python (3.9+), git, Node.js, gh and whether your installed jigkit is the latest — and says how to get what is missing on your operating system |
+| `/jigkit:doctor` | Checks Python (3.9+), git, Node.js, gh and whether your installed jigkit is the latest — and says how to get what is missing on your operating system. In a project, one more line: the last seven days (`done` runs and verdicts, "finished" claims that did not hold, fixes, rules waiting for a decision), so a new model or rule shows as a number |
 
 ### From the idea, not from a framework
 
@@ -53,6 +53,10 @@ jigkit ships a Claude Code **Stop hook**: when the assistant is about to end its
 ### Did the code get fixed, or the tests?
 
 A pattern can only catch the shortcuts it knows (a removed assert, a skip, a changed value). So when a change touches test files, `done` also puts the tests back the way they were and runs them against the new code. If the old tests fail where the new ones pass, the test change is what made the suite green — and that blocks until a human gives the reason. A mocked-out function, a tautology, a widened tolerance or an early return all show up the same way.
+
+### A rejection that repeats becomes a rule
+
+Every `done` rejection is already in `.jigkit/history.jsonl`. When the same reason rejects twice — a check that keeps failing at the moment work is called done, tests that keep getting weakened, a check that keeps timing out — `done` prints a `lesson:` line and `jk lessons` lists every repeated reason with a plain suggestion (run that check earlier, write down that failing tests are reported rather than edited, raise or split a timeout). Code counts; the person decides: `lessons --decide <key> --as promoted|dismissed --text "<their words>"` records the decision in `.jigkit/lessons.json`, so a candidate is shown once and a promoted rule goes into the project's rules file in the person's own sentence. The assistant may propose; it may never promote.
 
 ### Journeys: start from the user, not the screen
 

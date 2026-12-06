@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1 — 2026-12-06
+
+- **A rejection that repeats becomes a rule candidate.** `done` always recorded why it rejected; nothing read those records back. Now the same reason rejecting twice (a check failing at the moment work is called done, tests weakened the same way, a check timing out) adds a `lesson:` line to `done`'s output, and `jk lessons` lists every repeated reason with a plain suggestion. `lessons --decide <key> --as promoted|dismissed --text "…"` records the person's decision in `.jigkit/lessons.json` so each candidate is shown once. Code counts, the person decides, the assistant only proposes — from a conference talk in which a maintainer promoted 501 of 748 retrospective notes to rules by hand and found that a rule left in prose was followed in 11 of 30 cases.
+- **The journeys walk the live site.** `deploy --url` now runs the project's browser-test checks (`e2e`) against the live address (`JIGKIT_URL`, `PLAYWRIGHT_BASE_URL` and `BASE_URL` are set; the Next.js recipe's Playwright config uses it and starts no local server then). A failing journey rejects with its last lines; the same journey failing twice in a row adds `journey-repeat`, and the skill stops instead of pushing a third attempt. Same talk: a change that passed 14 unit tests, 603 regression tests and four reviews was refused by the first real call.
+- **`doctor` reads the week.** In a project it adds a `history` line — the last seven days' `done` runs and verdicts, "finished" claims that did not hold, fixes, and rejection reasons waiting for a decision — so a new model or a new rule shows up as a number rather than a feeling.
+
 ## 0.2.0 — 2026-12-05
 
 - **The map comes first.** `jk status` (`/jigkit:start`) now opens with the whole path — seven numbered stages from "decide what to make" to "keep it running", in words with no tool names — marking what is behind (✓), where the person stands (▶ … ← you are here) and what is ahead, then the one next step, then the old tool-worded lines under `details:`. `--json` carries it as `map`. A project without screens gets a three-stage path. Found by walking the Supabase run as a user: led one step at a time, the person did not know what they were in the middle of. `plan`, `new`, `design`, `launch` and `deploy` show the map again when they end.

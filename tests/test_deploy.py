@@ -151,3 +151,47 @@ class StatusKnowsDeploy(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class JourneysOnTheLiveSite(unittest.TestCase):
+    """After going online the same browser tests walk the live address; the second failure in a row stops."""
+
+    E2E_SEES_URL = '{python} -c "import os,sys; sys.exit(0 if os.environ.get(\'JIGKIT_URL\') == os.environ.get(\'PLAYWRIGHT_BASE_URL\') and os.environ.get(\'JIGKIT_URL\', \'\').startswith(\'http\') else 1)"'
+    E2E_FAILS = '{python} -c "import sys; print(\'step checkout: button not found\'); sys.exit(1)"'
+
+    def live(self, e2e_run):
+        server = Server(self, good_site())
+        d, _ = web_repo(self)
+        write(d, {".jigkit/config.json": json.dumps({**NEXT, "checks": [{"name": "test", "run": PY_OK}, {"name": "e2e", "run": e2e_run}]})})
+        return d, server.url
+
+    def test_journeys_get_the_live_address_and_approve(self):
+        d, url = self.live(self.E2E_SEES_URL)
+        code, out = jk(d, "deploy", "--url", url)
+        self.assertEqual(code, 0, out)
+        self.assertIn("1 journey check(s)", out)
+        self.assertIn("journey check(s) walked it", out)
+        rec = history.read(d)[-1]
+        self.assertEqual((rec["kind"], rec["verdict"], rec["journeys"][0]["exit"]), ("deploy", "approved", 0))
+
+    def test_a_failing_journey_rejects_and_the_second_time_stops(self):
+        d, url = self.live(self.E2E_FAILS)
+        code, out = jk(d, "deploy", "--url", url)
+        self.assertEqual(code, 1, out)
+        self.assertIn("journey", out)
+        self.assertIn("button not found", out)
+        self.assertNotIn("journey-repeat", out)
+        code, out = jk(d, "deploy", "--url", url)
+        self.assertEqual(code, 1, out)
+        self.assertIn("journey-repeat", out)
+        self.assertIn("twice in a row", out)
+        ids = [x["id"] for x in history.read(d)[-1]["findings"]]
+        self.assertEqual(ids.count("journey"), 1)
+        self.assertIn("journey-repeat", ids)
+
+    def test_without_a_browser_check_nothing_walks_and_the_approval_says_so(self):
+        server = Server(self, good_site())
+        d, _ = web_repo(self)
+        code, out = jk(d, "deploy", "--url", server.url, "--no-history")
+        self.assertEqual(code, 0, out)
+        self.assertIn("nothing walked it", out)

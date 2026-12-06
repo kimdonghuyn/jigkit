@@ -11,7 +11,10 @@ human step. What code can do around it:
 import re
 from pathlib import Path
 
-from . import gitutil, history, launch, status, verdict
+from . import checks, config, gitutil, history, launch, status, verdict
+
+JOURNEY_CHECKS = ("e2e",)  # check names (before ":folder") that walk the site in a real browser
+LIVE_ENV = ("JIGKIT_URL", "PLAYWRIGHT_BASE_URL", "BASE_URL")  # how the browser tests learn the live address
 
 ENV_TEMPLATES = (".env.example", ".env.sample", ".env.template", ".env.local.example")
 SECRET_FILES = re.compile(r"(^|/)\.env(\.local|\.production|\.development)?$")
@@ -34,6 +37,10 @@ EXPLAIN = {
                "Run /jigkit:screen and look at the screenshots."),
     "node": ("Without a pinned Node version the host may build with a different one than this computer.",
              "Add a .nvmrc file with the Node major version (for example 24)."),
+    "journey": ("A user journey's browser test did not get through on the live site. Tests, reviews and the build all passed before — a change can still fail at the first real call.",
+                "Fix what the journey hit (a setting missing on the host, a page that differs online), push, and run this again."),
+    "journey-repeat": ("The same journey failed on the live site twice in a row. Trying again is not finding the cause.",
+                       "Stop here and tell the person: what fails, both times, in plain words. The next step is theirs."),
 }
 
 HOSTS = {
@@ -131,15 +138,44 @@ def steps(hosting, facts):
             for t, w in host["steps"]]
 
 
-def verify(url):
-    """The live address, read as `launch` reads it. Returns (verdict, report)."""
+def journeys_live(root, cfg, url):
+    """Run the project's browser-test checks (`e2e`) against the live address. Only executed checks count."""
+    if not cfg:
+        return []
+    wanted = [c for c in cfg.get("checks", []) if c["name"].split(":")[0] in JOURNEY_CHECKS]
+    if not wanted:
+        return []
+    env = {k: url for k in LIVE_ENV}
+    return checks.run_all(wanted, root, cfg.get("timeout", config.DEFAULT_TIMEOUT), extra_env=env)
+
+
+def _journey_failed_last_time(root, url):
+    last = [r for r in history.read(root) if r.get("kind") == "deploy" and r.get("url") == url]
+    return bool(last) and any(x.get("id") == "journey" for x in last[-1].get("findings") or [])
+
+
+def verify(url, root=None, cfg=None):
+    """The live address, read as `launch` reads it, then the journeys walked on it. Returns (verdict, report)."""
     report = launch.audit(url)
+    report["journeys"] = []
     if not report["reached"]:
         return verdict.UNVERIFIED, report
+    if root is not None:
+        results = journeys_live(root, cfg, url)
+        report["journeys"] = [{k: r.get(k) for k in ("name", "run", "ran", "exit", "timed_out", "seconds", "tail")} for r in results]
+        failed = [r for r in results if r.get("ran") and r.get("exit") != 0]
+        for r in failed:
+            how = "timed out" if r.get("timed_out") else f"exit {r.get('exit')}"
+            report["findings"].append({"id": "journey", "severity": "block", "where": f"{r['name']} ({how})",
+                                       "detail": (r.get("tail") or "")[-600:]})
+        if failed and _journey_failed_last_time(root, url):
+            report["findings"].append({"id": "journey-repeat", "severity": "block", "where": url,
+                                       "detail": "the same journey failed on the previous deploy check too"})
     blocks = [x for x in report["findings"] if x["severity"] == "block"]
     return (verdict.REJECTED if blocks else verdict.APPROVED), report
 
 
 def record(root, url, result, report):
     return history.append(root, {"kind": "deploy", "url": url, "verdict": result, "head": gitutil.head(root),
-                                 "pages": report.get("pages", []), "findings": report.get("findings", [])})
+                                 "pages": report.get("pages", []), "findings": report.get("findings", []),
+                                 "journeys": [{k: j.get(k) for k in ("name", "ran", "exit", "timed_out", "seconds")} for j in report.get("journeys", [])]})

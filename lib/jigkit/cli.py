@@ -9,6 +9,7 @@
   launch [--url URL] [--no-history]  launch readiness: SEO, share previews, 404, icon, security headers, legal pages
   log-fix --file F               append a fix record (JSON) to history
   history [--stats] [--last N]
+  lessons [--min N] | lessons --decide KEY --as promoted|dismissed --text T   repeated rejection reasons → rule candidates
   doctor
   status                         where this project stands and the one thing to do next (reads only)
   plan                           read product.md (the start interview) and show the environment it leads to
@@ -26,7 +27,7 @@ import sys
 import time
 from pathlib import Path
 
-from . import before, checks, config, deploy, detect, doctor, gitutil, history, journey, launch, new, plan, plain, refs, screen, status, verdict, weaken
+from . import before, checks, config, deploy, detect, doctor, gitutil, history, journey, launch, lessons, new, plan, plain, refs, screen, status, verdict, weaken
 
 FIX_CAUSES = {"requirement-missed", "design-missed", "implementation-bug", "data", "deploy-environment",
               "external-service", "misunderstanding", "not-a-bug", "other"}
@@ -196,8 +197,27 @@ def cmd_done(args):
     only = set(args.only.split(",")) if args.only else None
     result, record, lines = run_done(root, cfg, args.base, only, args.accept_test_changes, args.claimed_done,
                                      args.no_history)
+    if result == verdict.REJECTED:
+        # a reason that rejected before is a rule waiting to be written — say so where the assistant will read it
+        repeated = [c for c in lessons.candidates(history.read(root), lessons.read_decisions(root))
+                    if c["key"] in lessons.keys_of(record)]
+        record["lesson_candidates"] = repeated
+        for c in repeated:
+            lines.append(f"lesson: {c['key']} rejected ×{c['count']} — {c['suggestion']}")
     _out(args, record, "\n".join(lines))
     return verdict.EXIT_CODE[result]
+
+
+def cmd_lessons(args):
+    root = _root(args)
+    if args.decide:
+        from datetime import datetime, timezone
+        entry = lessons.decide(root, args.decide, args.outcome, args.text, datetime.now(timezone.utc).isoformat(timespec="seconds"))
+        _out(args, entry, f"recorded: {entry['key']} {entry['outcome']}" + (f" — {entry['text']}" if entry["text"] else ""))
+        return 0
+    cands = lessons.candidates(history.read(root), lessons.read_decisions(root), args.min)
+    _out(args, cands, "\n".join(lessons.lines(cands)))
+    return 0
 
 
 def _journey_result(root, cfg):
@@ -447,19 +467,30 @@ def cmd_new(args):
 def cmd_deploy(args):
     root = _root(args)
     if args.url:
-        result, report = deploy.verify(args.url)
+        try:
+            cfg = config.load(root)
+        except ValueError:
+            cfg = None
+        result, report = deploy.verify(args.url, root, cfg)
         rec = deploy.record(root, args.url, result, report) if not args.no_history else None
         mark = {"approved": "APPROVED ✓", "rejected": "REJECTED ✗", "unverified": "UNVERIFIED ?"}[result]
-        lines = [f"jigkit deploy — {mark}   ({len(report['pages'])} page(s) at {args.url})"]
+        lines = [f"jigkit deploy — {mark}   ({len(report['pages'])} page(s) at {args.url}, {len(report.get('journeys', []))} journey check(s))"]
+        for j in report.get("journeys", []):
+            state = "skipped" if not j["ran"] else ("timeout" if j.get("timed_out") else ("pass" if j["exit"] == 0 else f"fail (exit {j['exit']})"))
+            lines.append(f"  {'✓' if j.get('exit') == 0 else '✗'} {j['name']:<16} {state:<12} {j.get('seconds') or 0:>7.1f}s   on {args.url}")
         by_id = {}
         for x in report["findings"]:
             by_id.setdefault((x["severity"], x["id"]), []).append(x)
         for (severity, fid), group in sorted(by_id.items(), key=lambda x: (x[0][0] != "block", x[0][1])):
             where = ", ".join(dict.fromkeys(g["where"] for g in group))[:120]
-            why, fix = launch.EXPLAIN.get(fid, ("", ""))
+            why, fix = launch.EXPLAIN.get(fid) or deploy.EXPLAIN.get(fid, ("", ""))
             lines += [f"  {'✗' if severity == 'block' else '~'} {fid:<22} {where}", f"      why: {why}", f"      fix: {fix}"]
+        for j in report.get("journeys", []):  # the step that broke is in the test's last lines
+            if j.get("ran") and j.get("exit") != 0 and j.get("tail"):
+                lines += [f"  --- {j['name']} (last lines) ---"] + ["  " + l for l in j["tail"].splitlines()]
         if result == verdict.APPROVED:
-            lines.append("  why: the live site answers and passes the launch checks")
+            walked = [j for j in report.get("journeys", []) if j["ran"]]
+            lines.append("  why: the live site answers and passes the launch checks" + (f" and {len(walked)} journey check(s) walked it" if walked else "; no journey check is configured, so nothing walked it"))
             lines.append("  " + launch.NOT_CHECKED)
         elif result == verdict.UNVERIFIED:
             lines.append("  why: the address did not answer — nothing was checked")
@@ -595,6 +626,11 @@ def main(argv=None):
     p = sub.add_parser("history")
     p.add_argument("--stats", action="store_true")
     p.add_argument("--last", type=int)
+    p = sub.add_parser("lessons", help="rejection reasons that repeated — candidates for a rule")
+    p.add_argument("--min", type=int, default=lessons.DEFAULT_MIN, help="how many rejections make a candidate (default 2)")
+    p.add_argument("--decide", metavar="KEY", help="record the person's decision on a candidate")
+    p.add_argument("--as", dest="outcome", choices=["promoted", "dismissed"])
+    p.add_argument("--text", default="", help="the rule in the person's words, or why it was dismissed")
     sub.add_parser("doctor")
     sub.add_parser("status")
     sub.add_parser("plan")
@@ -614,7 +650,7 @@ def main(argv=None):
     rest = [a for a in argv if a != "--json"]
     args = ap.parse_args(globals_ + rest)
     handler = {"detect": cmd_detect, "config": cmd_config, "done": cmd_done, "weaken": cmd_weaken, "journey": cmd_journey, "refs": cmd_refs, "launch": cmd_launch,
-               "log-fix": cmd_log_fix, "history": cmd_history, "doctor": cmd_doctor, "status": cmd_status, "plan": cmd_plan, "new": cmd_new, "deploy": cmd_deploy, "screen": cmd_screen, "hook": cmd_hook}[args.cmd]
+               "log-fix": cmd_log_fix, "history": cmd_history, "lessons": cmd_lessons, "doctor": cmd_doctor, "status": cmd_status, "plan": cmd_plan, "new": cmd_new, "deploy": cmd_deploy, "screen": cmd_screen, "hook": cmd_hook}[args.cmd]
     try:
         return handler(args)
     except ValueError as e:

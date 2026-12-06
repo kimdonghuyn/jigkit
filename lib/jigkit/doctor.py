@@ -8,8 +8,10 @@ import subprocess
 import sys
 from pathlib import Path
 
-from . import config, gitutil
-from .history import read as read_history
+from datetime import datetime, timedelta, timezone
+
+from . import config, gitutil, lessons
+from .history import read as read_history, stats as history_stats
 
 PLUGIN_JSON = Path(__file__).resolve().parents[2] / ".claude-plugin" / "plugin.json"
 REPO = "kimdonghuyn/jigkit"
@@ -63,6 +65,13 @@ def latest_version():
         return None
 
 
+def week(records, now=None):
+    """Records from the last seven days — enough to see a trend, short enough to notice a change (a new model, a new rule)."""
+    now = now or datetime.now(timezone.utc)
+    since = (now - timedelta(days=7)).isoformat()
+    return [r for r in records if str(r.get("ts", "")) >= since]
+
+
 def _vtuple(v):
     return tuple(int(x) for x in v.split(".")) if v else ()
 
@@ -113,7 +122,18 @@ def run(cwd="."):
         except ValueError as e:
             add("project", "fail", str(e), "fix .jigkit/config.json or run /jigkit setup again")
         if cfg is not None:
-            add("project", "ok", f"{len(cfg['checks'])} check(s) configured, {len(read_history(root))} history record(s)")
+            records = read_history(root)
+            add("project", "ok", f"{len(cfg['checks'])} check(s) configured, {len(records)} history record(s)")
+            recent = week(records)
+            if recent:
+                s = history_stats(recent)
+                v = s["verdicts"]
+                pending = lessons.candidates(records, lessons.read_decisions(root))
+                detail = (f"last 7 days: done ×{s['runs']} — approved {v.get('approved', 0)}, rejected {v.get('rejected', 0)}, "
+                          f"unverified {v.get('unverified', 0)}; said finished but not approved {s['claimed_done_but_not_approved']}; "
+                          f"fixes {s['fixes']}; rules waiting for a decision {len(pending)}")
+                add("history", "warn" if pending else "ok", detail,
+                    "run: jk lessons — a rejection reason repeated; decide whether it becomes a rule" if pending else "")
         elif not any(i["name"] == "project" for i in items):
             add("project", "warn", "no .jigkit/config.json", "run: /jigkit setup")
     return items
